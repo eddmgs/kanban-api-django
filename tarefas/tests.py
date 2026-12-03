@@ -66,3 +66,84 @@ class TarefaAPITests(APITestCase):
     def test_id_inexistente(self):
         response = self.client.get("/api/tarefas/999999/")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_put_substitui_tarefa(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() + timedelta(days=7)}
+        )
+        novo = {
+            **self.payload,
+            "titulo": "Apresentação revisada",
+            "responsavel": "Bruno",
+            "prioridade": "baixa",
+            "status": "fazendo",
+        }
+        response = self.client.put(f"/api/tarefas/{tarefa.pk}/", novo, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        tarefa.refresh_from_db()
+        self.assertEqual(tarefa.titulo, "Apresentação revisada")
+        self.assertEqual(tarefa.responsavel, "Bruno")
+        self.assertEqual(tarefa.prioridade, "baixa")
+        self.assertEqual(tarefa.status, "fazendo")
+
+    def test_put_incompleto_retorna_400(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() + timedelta(days=7)}
+        )
+        response = self.client.put(
+            f"/api/tarefas/{tarefa.pk}/", {"titulo": "Só o título"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("responsavel", response.data)
+        self.assertIn("prazo", response.data)
+
+    def test_put_permite_prazo_passado_na_edicao(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() - timedelta(days=3)}
+        )
+        novo = {**self.payload, "titulo": "Tarefa atrasada", "prazo": tarefa.prazo.isoformat()}
+        response = self.client.put(f"/api/tarefas/{tarefa.pk}/", novo, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_patch_altera_apenas_campo_enviado(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() + timedelta(days=7)}
+        )
+        response = self.client.patch(
+            f"/api/tarefas/{tarefa.pk}/", {"prioridade": "baixa"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["prioridade"], "baixa")
+        tarefa.refresh_from_db()
+        self.assertEqual(tarefa.prioridade, "baixa")
+        self.assertEqual(tarefa.titulo, self.payload["titulo"])
+        self.assertEqual(tarefa.responsavel, self.payload["responsavel"])
+
+    def test_patch_titulo_curto_retorna_400(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() + timedelta(days=7)}
+        )
+        response = self.client.patch(
+            f"/api/tarefas/{tarefa.pk}/", {"titulo": "Oi"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        tarefa.refresh_from_db()
+        self.assertEqual(tarefa.titulo, self.payload["titulo"])
+
+    def test_delete_remove_tarefa(self):
+        tarefa = Tarefa.objects.create(
+            **{**self.payload, "prazo": timezone.localdate() + timedelta(days=7)}
+        )
+        response = self.client.delete(f"/api/tarefas/{tarefa.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Tarefa.objects.filter(pk=tarefa.pk).exists())
+        depois = self.client.get(f"/api/tarefas/{tarefa.pk}/")
+        self.assertEqual(depois.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_metodo_nao_permitido_na_rota_base(self):
+        put = self.client.put("/api/tarefas/", self.payload, format="json")
+        self.assertEqual(put.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        patch = self.client.patch("/api/tarefas/", self.payload, format="json")
+        self.assertEqual(patch.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+        delete = self.client.delete("/api/tarefas/")
+        self.assertEqual(delete.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
