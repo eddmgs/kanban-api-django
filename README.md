@@ -189,8 +189,8 @@ python manage.py test
 - LinkedIn: [Douglas dos Santos Silva](https://www.linkedin.com/in/douglas-silva-dss/)
 
 **Miguel
-- Instagram: [Adicionar perfil]
-- GitHub: [Adicionar perfil]
+- Instagram: [@m_arturr](https://www.instagram.com/m_arturr/)
+- GitHub: [zMandias](https://github.com/zMandias)
 - LinkedIn: [Adicionar perfil]
 
 ---
