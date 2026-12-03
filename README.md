@@ -153,11 +153,14 @@ Para utilizar:
 
 ## Testes automatizados
 
+O projeto conta com uma suíte de **14 testes unitários** em `tarefas/tests.py` que validam o ciclo completo do CRUD (`GET`, `POST`, `PUT`, `PATCH` e `DELETE`), regras de negócio (tamanho mínimo de título, validação de prazo apenas na criação e avanço de status), filtros, resumo e respostas de erro (`400`, `404` e `405`).
+
 Execute:
 
 ```bash
 python manage.py test
 ```
+
 
 ## Como contribuir
 
