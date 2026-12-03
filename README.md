@@ -177,7 +177,6 @@ python manage.py test
 ### Edson Domingos Nascimento Filho
 
 - **Instagram:** [@eddmgs](https://www.instagram.com/eddmgs/)
-- **GitHub:** [eddmgs](https://github.com/eddmgs)
 - **LinkedIn:** [www.linkedin.com/in/edson-dn-filho]
 
 

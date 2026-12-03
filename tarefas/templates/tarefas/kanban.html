@@ -6,126 +6,128 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Meu quadro de tarefas</title>
+    <title>Quadro de tarefas</title>
 
     <link rel="stylesheet" href="{% static 'tarefas/style.css' %}">
 </head>
 
 <body>
 
-    <header>
-        <h1>Meu quadro de tarefas</h1>
-        <p>Minha primeira aplicação Kanban!</p>
+    <header class="cabecalho">
+        <h1>Quadro de tarefas</h1>
+
+        <div class="botoes-cabecalho">
+
+            <button type="button" id="abrir-nova-tarefa">
+                Nova tarefa
+            </button>
+
+            <button type="button" id="abrir-editar-tarefa" disabled>
+                Editar tarefa
+            </button>
+
+            <button type="button" id="alternar-tema">
+                Ativar modo escuro
+            </button>
+
+        </div>
     </header>
 
+    <section class="formulario" id="area-nova-tarefa" style="display: none;">
+        <h2>Nova tarefa</h2>
 
-<section class="formulario">
-    <h2>Nova tarefa</h2>
+        <form id="form-tarefa">
 
-    <form id="form-tarefa">
+            <input
+                type="text"
+                id="titulo"
+                placeholder="Título da tarefa"
+                required
+            >
 
-        <input
-            type="text"
-            id="titulo"
-            placeholder="Título da tarefa"
-            required
-        >
+            <textarea
+                id="descricao"
+                placeholder="Descrição da tarefa"
+            ></textarea>
 
-        <textarea
-            id="descricao"
-            placeholder="Descrição da tarefa"
-        ></textarea>
+            <input
+                type="text"
+                id="responsavel"
+                placeholder="Responsável"
+            >
 
-        <input
-            type="text"
-            id="responsavel"
-            placeholder="Responsável"
-        >
+            <label for="prioridade">Prioridade:</label>
+            <select id="prioridade">
+                <option value="baixa">Baixa</option>
+                <option value="media">Média</option>
+                <option value="alta">Alta</option>
+            </select>
 
-        <label for="prioridade">Prioridade:</label>
-        <select id="prioridade">
-            <option value="baixa">Baixa</option>
-            <option value="media">Média</option>
-            <option value="alta">Alta</option>
-        </select>
+            <label for="status">Status:</label>
+            <select id="status">
+                <option value="a_fazer">A Fazer</option>
+                <option value="fazendo">Em Andamento</option>
+                <option value="feito">Concluído</option>
+            </select>
 
-        <label for="status">Status:</label>
-        <select id="status">
-            <option value="a_fazer">A Fazer</option>
-            <option value="fazendo">Em Andamento</option>
-            <option value="feito">Concluído</option>
-        </select>
+            <label for="prazo">Prazo:</label>
+            <input type="date" id="prazo">
 
-        <label for="prazo">Prazo:</label>
-        <input type="date" id="prazo">
+            <button type="submit">Cadastrar tarefa</button>
 
-        <button type="submit">Cadastrar tarefa</button>
+        </form>
+    </section>
 
-    </form>
-</section>
+    <section class="formulario" id="area-edicao" style="display: none;">
+        <h2>Editar tarefa</h2>
 
+        <form id="form-edicao">
 
-<section class="formulario" id="area-edicao" style="display: none;">
-    <h2>Editar tarefa</h2>
+            <input type="hidden" id="editar-id">
 
-    <form id="form-edicao">
+            <input
+                type="text"
+                id="editar-titulo"
+                placeholder="Título da tarefa"
+                required
+            >
 
-        <input type="hidden" id="editar-id">
+            <textarea
+                id="editar-descricao"
+                placeholder="Descrição da tarefa"
+            ></textarea>
 
-        <input
-            type="text"
-            id="editar-titulo"
-            placeholder="Título da tarefa"
-            required
-        >
+            <input
+                type="text"
+                id="editar-responsavel"
+                placeholder="Responsável"
+            >
 
-        <textarea
-            id="editar-descricao"
-            placeholder="Descrição da tarefa"
-        ></textarea>
+            <label for="editar-prioridade">Prioridade:</label>
+            <select id="editar-prioridade">
+                <option value="baixa">Baixa</option>
+                <option value="media">Média</option>
+                <option value="alta">Alta</option>
+            </select>
 
-        <input
-            type="text"
-            id="editar-responsavel"
-            placeholder="Responsável"
-        >
+            <label for="editar-status">Status:</label>
+            <select id="editar-status">
+                <option value="a_fazer">A Fazer</option>
+                <option value="fazendo">Em Andamento</option>
+                <option value="feito">Concluído</option>
+            </select>
 
-        <label for="editar-prioridade">Prioridade:</label>
-        <select id="editar-prioridade">
-            <option value="baixa">Baixa</option>
-            <option value="media">Média</option>
-            <option value="alta">Alta</option>
-        </select>
+            <label for="editar-prazo">Prazo:</label>
+            <input type="date" id="editar-prazo">
 
-        <label for="editar-status">Status:</label>
-        <select id="editar-status">
-            <option value="a_fazer">A Fazer</option>
-            <option value="fazendo">Em Andamento</option>
-            <option value="feito">Concluído</option>
-        </select>
+            <button type="submit">Salvar alterações</button>
 
-        <label for="editar-prazo">Prazo:</label>
-        <input type="date" id="editar-prazo">
+            <button type="button" id="cancelar-edicao">
+                Cancelar
+            </button>
 
-        <button type="submit">Salvar alterações</button>
-
-        <button type="button" id="cancelar-edicao">
-            Cancelar
-        </button>
-
-    </form>
-</section>
-
-
-
-
-
-
-
-
-
-
-
+        </form>
+    </section>
 
     <main>
 

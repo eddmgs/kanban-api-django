@@ -1,29 +1,202 @@
 
+/* ========================================
+   1. CONFIGURAÇÕES GERAIS
+======================================== */
+
 * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
 }
 
+/* ========================================
+   2. VARIÁVEIS DO TEMA CLARO
+======================================== */
+
+:root {
+    --cor-fundo: #f4f5f7;
+    --cor-superficie: #ffffff;
+    --cor-coluna: #e5e7eb;
+    --cor-texto: #333333;
+    --cor-texto-secundario: #666666;
+    --cor-borda: #cccccc;
+    --cor-principal: #2563eb;
+    --cor-principal-hover: #1d4ed8;
+    --cor-destaque: #dbeafe;
+    --cor-sombra: rgba(0, 0, 0, 0.08);
+}
+
+/* ========================================
+   3. VARIÁVEIS DO TEMA ESCURO
+======================================== */
+
+html[data-tema="escuro"] {
+    --cor-fundo: #111827;
+    --cor-superficie: #1f2937;
+    --cor-coluna: #273449;
+    --cor-texto: #f9fafb;
+    --cor-texto-secundario: #cbd5e1;
+    --cor-borda: #475569;
+    --cor-principal: #3b82f6;
+    --cor-principal-hover: #2563eb;
+    --cor-destaque: #334155;
+    --cor-sombra: rgba(0, 0, 0, 0.25);
+}
+
+/* ========================================
+   4. CORPO DA PÁGINA
+======================================== */
+
 body {
     font-family: Arial, sans-serif;
-    background-color: #f4f5f7;
+    background-color: var(--cor-fundo);
+    color: var(--cor-texto);
     padding: 30px;
-    color: #333;
+    transition: background-color 0.3s ease, color 0.3s ease;
 }
+
+/* ========================================
+   5. CABEÇALHO
+======================================== */
 
 header {
     margin-bottom: 30px;
 }
 
-header h1 {
-    margin-bottom: 10px;
-    font-size: 28px;
+.cabecalho {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 20px;
 }
 
-header p {
-    color: #666;
+.cabecalho h1 {
+    font-size: 30px;
+    margin-bottom: 0;
 }
+
+/* ========================================
+   6. BOTÕES DO CABEÇALHO
+======================================== */
+
+.botoes-cabecalho {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.botoes-cabecalho button {
+    padding: 12px 20px;
+    background-color: var(--cor-principal);
+    color: #ffffff;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.botoes-cabecalho button:hover:not(:disabled) {
+    background-color: var(--cor-principal-hover);
+}
+
+.botoes-cabecalho button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+/* ========================================
+   7. FORMULÁRIOS
+======================================== */
+
+.formulario {
+    width: 100%;
+    background-color: var(--cor-superficie);
+    color: var(--cor-texto);
+    padding: 20px;
+    margin-bottom: 25px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px var(--cor-sombra);
+    transition: background-color 0.3s ease;
+}
+
+.formulario h2 {
+    margin-bottom: 15px;
+    font-size: 20px;
+}
+
+/* Organização dos campos */
+
+#form-tarefa,
+#form-edicao {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 500px;
+}
+
+#form-tarefa input,
+#form-tarefa textarea,
+#form-tarefa select,
+#form-edicao input,
+#form-edicao textarea,
+#form-edicao select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--cor-borda);
+    border-radius: 6px;
+    font-size: 14px;
+    background-color: var(--cor-fundo);
+    color: var(--cor-texto);
+}
+
+#form-tarefa textarea,
+#form-edicao textarea {
+    min-height: 80px;
+    resize: vertical;
+}
+
+#form-tarefa label,
+#form-edicao label {
+    color: var(--cor-texto-secundario);
+    font-size: 14px;
+}
+
+/* Botões dos formulários */
+
+#form-tarefa button,
+#form-edicao button {
+    padding: 12px;
+    background-color: var(--cor-principal);
+    color: #ffffff;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+#form-tarefa button:hover,
+#form-edicao button:hover {
+    background-color: var(--cor-principal-hover);
+}
+
+#form-edicao #cancelar-edicao {
+    background-color: #64748b;
+}
+
+#form-edicao #cancelar-edicao:hover {
+    background-color: #475569;
+}
+
+/* ========================================
+   8. QUADRO KANBAN
+======================================== */
 
 main {
     display: flex;
@@ -32,11 +205,13 @@ main {
 }
 
 .coluna {
-    background-color: #e5e7eb;
+    background-color: var(--cor-coluna);
+    color: var(--cor-texto);
     padding: 20px;
     border-radius: 10px;
     flex: 1;
     min-height: 300px;
+    transition: background-color 0.3s ease;
 }
 
 .coluna h2 {
@@ -44,18 +219,29 @@ main {
     font-size: 18px;
 }
 
+/* ========================================
+   9. LISTA DE TAREFAS
+======================================== */
+
 .lista-tarefas {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    min-height: 220px;
 }
 
+/* ========================================
+   10. CARTÕES DE TAREFAS
+======================================== */
+
 .tarefa {
-    background-color: #fff;
+    background-color: var(--cor-superficie);
+    color: var(--cor-texto);
     padding: 15px;
     border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    box-shadow: 0 2px 5px var(--cor-sombra);
     overflow-wrap: anywhere;
+    transition: background-color 0.3s ease, opacity 0.2s ease;
 }
 
 .tarefa h3 {
@@ -66,73 +252,41 @@ main {
 .tarefa p {
     font-size: 14px;
     margin-bottom: 8px;
-    color: #666;
+    color: var(--cor-texto-secundario);
 }
 
 .tarefa p:last-child {
     margin-bottom: 0;
 }
 
-@media (max-width: 768px) {
-    main {
-        flex-direction: column;
-    }
+/* ========================================
+   11. BOTÃO DE EXCLUSÃO
+======================================== */
 
-    .coluna {
-        width: 100%;
-    }
-}
-
-
-.formulario {
-    background-color: #ffffff;
-    padding: 20px;
-    margin-bottom: 30px;
-    border-radius: 10px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
-}
-
-.formulario h2 {
-    margin-bottom: 15px;
-}
-
-#form-tarefa {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    max-width: 500px;
-}
-
-#form-tarefa input,
-#form-tarefa textarea,
-#form-tarefa select {
-    padding: 10px;
-    border: 1px solid #ccc;
-    border-radius: 6px;
-    font-size: 14px;
-}
-
-#form-tarefa textarea {
-    min-height: 80px;
-    resize: vertical;
-}
-
-#form-tarefa button {
-    padding: 12px;
-    background-color: #2563eb;
-    color: white;
+.botao-excluir {
+    margin-top: 12px;
+    padding: 8px 12px;
+    background-color: #dc2626;
+    color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: 5px;
     cursor: pointer;
-    font-weight: bold;
 }
 
-#form-tarefa button:hover {
-    background-color: #1d4ed8;
+.botao-excluir:hover {
+    background-color: #b91c1c;
 }
+
+/* ========================================
+   12. ARRASTAR E SOLTAR
+======================================== */
 
 .tarefa[draggable="true"] {
     cursor: grab;
+}
+
+.tarefa[draggable="true"]:active {
+    cursor: grabbing;
 }
 
 .tarefa.arrastando {
@@ -140,6 +294,44 @@ main {
 }
 
 .coluna.arrastando-sobre {
-    background-color: #dbeafe;
-    outline: 2px dashed #2563eb;
+    background-color: var(--cor-destaque);
+    outline: 2px dashed var(--cor-principal);
+}
+
+/* ========================================
+   13. RESPONSIVIDADE
+======================================== */
+
+@media (max-width: 768px) {
+    body {
+        padding: 20px;
+    }
+
+    main {
+        flex-direction: column;
+    }
+
+    .coluna {
+        width: 100%;
+    }
+
+    #form-tarefa,
+    #form-edicao {
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 600px) {
+    .cabecalho h1 {
+        font-size: 25px;
+    }
+
+    .botoes-cabecalho {
+        width: 100%;
+    }
+
+    .botoes-cabecalho button {
+        flex: 1;
+        min-width: 120px;
+    }
 }
