@@ -193,6 +193,11 @@ python manage.py test
 - GitHub: [zMandias](https://github.com/zMandias)
 - LinkedIn: [Adicionar perfil]
 
+**Andrew Gabriel Bastos Costa Vieira**
+- Instagram: [@amd.afteryz](https://www.instagram.com/and.afteryz)
+- GitHub: [andrewgabriel1](https://github.com/andrewgaabriel1)
+- LinkedIn: [Adicionar perfil]
+
 ---
 
 Projeto desenvolvido como atividade colaborativa de desenvolvimento de API REST.
