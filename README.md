@@ -188,7 +188,7 @@ python manage.py test
 - GitHub: [DouglasS-Silva](https://github.com/DouglasS-Silva)
 - LinkedIn: [Douglas dos Santos Silva](https://www.linkedin.com/in/douglas-silva-dss/)
 
-**Miguel
+**Miguel Artur da Conceição dos Santos**
 - Instagram: [@m_arturr](https://www.instagram.com/m_arturr/)
 - GitHub: [zMandias](https://github.com/zMandias)
 - LinkedIn: [Adicionar perfil]
