@@ -59,7 +59,6 @@ kanban_api_c/
 ├── docs/
 │   └── kanban-api.postman_collection.json
 │
-├── postman/
 ├── .gitignore
 ├── manage.py
 ├── requirements.txt
