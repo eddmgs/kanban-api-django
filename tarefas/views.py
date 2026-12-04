@@ -6,6 +6,8 @@ from rest_framework.response import Response
 from .models import Tarefa
 from .serializers import TarefaSerializer
 
+def pagina_kanban(request):
+    return render(request, "tarefas/kanban.html")
 
 class TarefaViewSet(viewsets.ModelViewSet):
     queryset = Tarefa.objects.all()
@@ -53,9 +55,3 @@ def resumo_tarefas(request):
         Tarefa.Status.FEITO: Tarefa.objects.filter(status=Tarefa.Status.FEITO).count(),
     }
     return Response({"total": sum(contagens.values()), "por_status": contagens})
-
-
-from django.shortcuts import render
-
-def pagina_kanban(request):
-    return render(request, "tarefas/kanban.html")
