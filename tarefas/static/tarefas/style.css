@@ -1,4 +1,3 @@
-
 /* ========================================
    1. CONFIGURAÇÕES GERAIS
 ======================================== */
@@ -257,6 +256,10 @@ main {
 
 .tarefa p:last-child {
     margin-bottom: 0;
+}
+
+.tarefa.selecionada {
+    outline: 2px solid var(--cor-principal);
 }
 
 /* ========================================
