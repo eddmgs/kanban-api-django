@@ -20,24 +20,85 @@ function obterCSRFToken() {
 }
 
 // ========================================
-// 2. LOCALIZAR AS COLUNAS DO KANBAN
+// 2. LOCALIZAR ELEMENTOS DA PÁGINA
 // ========================================
 
 const colunaAFazer = document.getElementById("a-fazer");
 const colunaEmAndamento = document.getElementById("em-andamento");
 const colunaConcluido = document.getElementById("concluido");
 
+const formulario = document.getElementById("form-tarefa");
+const formularioEdicao = document.getElementById("form-edicao");
+
+const areaNovaTarefa = document.getElementById("area-nova-tarefa");
+const areaEdicao = document.getElementById("area-edicao");
+
+const botaoAbrirNovaTarefa =
+    document.getElementById("abrir-nova-tarefa");
+
+const botaoAbrirEdicao =
+    document.getElementById("abrir-editar-tarefa");
+
+const botaoCancelar = document.getElementById("cancelar-edicao");
+
+// Armazena a tarefa selecionada pelo usuário
+let tarefaSelecionada = null;
+
 // ========================================
-// 3. ABRIR FORMULÁRIO DE EDIÇÃO
+// 3. ABRIR E FECHAR FORMULÁRIO DE CADASTRO
+// ========================================
+
+botaoAbrirNovaTarefa.addEventListener("click", () => {
+    const formularioAberto =
+        areaNovaTarefa.style.display === "block";
+
+    if (formularioAberto) {
+        areaNovaTarefa.style.display = "none";
+    } else {
+        areaNovaTarefa.style.display = "block";
+        areaEdicao.style.display = "none";
+
+        areaNovaTarefa.scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+});
+
+// ========================================
+// 4. SELECIONAR TAREFA PARA EDIÇÃO
+// ========================================
+
+function selecionarTarefa(tarefa, cartao) {
+    // Remove a seleção visual dos outros cartões
+    document.querySelectorAll(".tarefa").forEach((item) => {
+        item.classList.remove("selecionada");
+    });
+
+    // Guarda a tarefa selecionada
+    tarefaSelecionada = tarefa;
+
+    // Destaca o cartão selecionado
+    cartao.classList.add("selecionada");
+
+    // Habilita o botão de edição
+    botaoAbrirEdicao.disabled = false;
+}
+
+// ========================================
+// 5. ABRIR FORMULÁRIO DE EDIÇÃO
 // ========================================
 
 function abrirFormularioEdicao(tarefa) {
-    const areaEdicao = document.getElementById("area-edicao");
+    if (!tarefa) {
+        return;
+    }
 
     areaEdicao.style.display = "block";
+    areaNovaTarefa.style.display = "none";
 
     document.getElementById("editar-id").value = tarefa.id;
     document.getElementById("editar-titulo").value = tarefa.titulo;
+
     document.getElementById("editar-descricao").value =
         tarefa.descricao || "";
 
@@ -59,7 +120,17 @@ function abrirFormularioEdicao(tarefa) {
 }
 
 // ========================================
-// 4. CRIAR CARTÃO DE TAREFA
+// 6. BOTÃO EDITAR TAREFA
+// ========================================
+
+botaoAbrirEdicao.addEventListener("click", () => {
+    if (tarefaSelecionada) {
+        abrirFormularioEdicao(tarefaSelecionada);
+    }
+});
+
+// ========================================
+// 7. CRIAR CARTÃO DE TAREFA
 // ========================================
 
 function criarCartao(tarefa) {
@@ -90,11 +161,13 @@ function criarCartao(tarefa) {
     cartao.appendChild(prioridade);
     cartao.appendChild(prazo);
 
+    // Configura o cartão para arrastar
     cartao.draggable = true;
 
     cartao.addEventListener("dragstart", (evento) => {
         evento.dataTransfer.setData("text/plain", String(tarefa.id));
         evento.dataTransfer.effectAllowed = "move";
+
         cartao.classList.add("arrastando");
     });
 
@@ -102,9 +175,9 @@ function criarCartao(tarefa) {
         cartao.classList.remove("arrastando");
     });
 
-    // Abre a edição ao clicar no cartão
-    cartao.addEventListener("click", (evento) => {
-        abrirFormularioEdicao(tarefa);
+    // Seleciona o cartão ao clicar
+    cartao.addEventListener("click", () => {
+        selecionarTarefa(tarefa, cartao);
     });
 
     // Cria o botão de exclusão
@@ -125,7 +198,7 @@ function criarCartao(tarefa) {
 }
 
 // ========================================
-// 5. ADICIONAR TAREFA NA COLUNA CORRETA
+// 8. ADICIONAR TAREFA NA COLUNA CORRETA
 // ========================================
 
 function adicionarTarefaNaColuna(tarefa) {
@@ -146,7 +219,7 @@ function adicionarTarefaNaColuna(tarefa) {
 }
 
 // ========================================
-// 6. CARREGAR TAREFAS DA API
+// 9. CARREGAR TAREFAS DA API
 // ========================================
 
 async function carregarTarefas() {
@@ -159,12 +232,16 @@ async function carregarTarefas() {
 
         const tarefas = await resposta.json();
 
-        // Limpa as colunas antes de atualizar
+        // Limpa as colunas
         colunaAFazer.innerHTML = "";
         colunaEmAndamento.innerHTML = "";
         colunaConcluido.innerHTML = "";
 
-        // Adiciona cada tarefa na coluna correspondente
+        // Limpa a seleção anterior
+        tarefaSelecionada = null;
+        botaoAbrirEdicao.disabled = true;
+
+        // Adiciona as tarefas nas colunas
         tarefas.forEach(adicionarTarefaNaColuna);
 
     } catch (erro) {
@@ -173,10 +250,8 @@ async function carregarTarefas() {
 }
 
 // ========================================
-// 7. CADASTRAR NOVA TAREFA (POST)
+// 10. CADASTRAR NOVA TAREFA (POST)
 // ========================================
-
-const formulario = document.getElementById("form-tarefa");
 
 formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
@@ -218,6 +293,8 @@ formulario.addEventListener("submit", async (evento) => {
 
         formulario.reset();
 
+        areaNovaTarefa.style.display = "none";
+
         await carregarTarefas();
 
         alert("Tarefa cadastrada com sucesso!");
@@ -230,10 +307,8 @@ formulario.addEventListener("submit", async (evento) => {
 });
 
 // ========================================
-// 8. EDITAR TAREFA (PATCH)
+// 11. EDITAR TAREFA (PATCH)
 // ========================================
-
-const formularioEdicao = document.getElementById("form-edicao");
 
 formularioEdicao.addEventListener("submit", async (evento) => {
     evento.preventDefault();
@@ -277,7 +352,7 @@ formularioEdicao.addEventListener("submit", async (evento) => {
 
         formularioEdicao.reset();
 
-        document.getElementById("area-edicao").style.display = "none";
+        areaEdicao.style.display = "none";
 
         await carregarTarefas();
 
@@ -291,19 +366,17 @@ formularioEdicao.addEventListener("submit", async (evento) => {
 });
 
 // ========================================
-// 9. CANCELAR EDIÇÃO
+// 12. CANCELAR EDIÇÃO
 // ========================================
-
-const botaoCancelar = document.getElementById("cancelar-edicao");
 
 botaoCancelar.addEventListener("click", () => {
     formularioEdicao.reset();
 
-    document.getElementById("area-edicao").style.display = "none";
+    areaEdicao.style.display = "none";
 });
 
 // ========================================
-// 10. EXCLUIR TAREFA (DELETE)
+// 13. EXCLUIR TAREFA (DELETE)
 // ========================================
 
 async function excluirTarefa(id) {
@@ -341,51 +414,70 @@ async function excluirTarefa(id) {
     }
 }
 
+// ========================================
+// 14. RELACIONAR COLUNAS E STATUS
+// ========================================
+
 const STATUS_POR_COLUNA = {
     "a-fazer": "a_fazer",
     "em-andamento": "fazendo",
     "concluido": "feito"
 };
 
+// ========================================
+// 15. MOVER TAREFA ENTRE COLUNAS
+// ========================================
+
 async function moverTarefaParaStatus(id, novoStatus) {
     try {
         const resposta = await fetch(`${API_URL}${id}/`, {
             method: "PATCH",
+
             headers: {
                 "Content-Type": "application/json",
                 "X-CSRFToken": obterCSRFToken()
             },
+
             body: JSON.stringify({ status: novoStatus })
         });
 
         if (!resposta.ok) {
             throw new Error(`Erro HTTP: ${resposta.status}`);
         }
+
+        await carregarTarefas();
+
     } catch (erro) {
         console.error("Erro ao mover tarefa:", erro);
+
         alert("Não foi possível mover a tarefa.");
     }
-
-    await carregarTarefas();
 }
+
+// ========================================
+// 16. ARRASTAR E SOLTAR TAREFAS
+// ========================================
 
 [colunaAFazer, colunaEmAndamento, colunaConcluido].forEach((lista) => {
     const coluna = lista.closest(".coluna");
 
-    lista.addEventListener("dragover", (evento) => {
+    coluna.addEventListener("dragover", (evento) => {
         evento.preventDefault();
+
         evento.dataTransfer.dropEffect = "move";
+
         coluna.classList.add("arrastando-sobre");
     });
 
-    lista.addEventListener("dragleave", (evento) => {
+    coluna.addEventListener("dragleave", (evento) => {
         if (!coluna.contains(evento.relatedTarget)) {
             coluna.classList.remove("arrastando-sobre");
         }
     });
 
-    lista.addEventListener("drop", (evento) => {
+    coluna.addEventListener("drop", (evento) => {
         evento.preventDefault();
+
         coluna.classList.remove("arrastando-sobre");
 
         const id = evento.dataTransfer.getData("text/plain");
@@ -398,7 +490,50 @@ async function moverTarefaParaStatus(id, novoStatus) {
 });
 
 // ========================================
-// 11. CARREGAR TAREFAS AO ABRIR A PÁGINA
+// 17. CONFIGURAR MODO CLARO E MODO ESCURO
+// ========================================
+
+const botaoAlternarTema =
+    document.getElementById("alternar-tema");
+
+function aplicarTema(tema) {
+    document.documentElement.setAttribute("data-tema", tema);
+
+    if (tema === "escuro") {
+        botaoAlternarTema.textContent = "Ativar modo claro";
+        botaoAlternarTema.setAttribute("aria-pressed", "true");
+
+    } else {
+        botaoAlternarTema.textContent = "Ativar modo escuro";
+        botaoAlternarTema.setAttribute("aria-pressed", "false");
+    }
+
+    localStorage.setItem("tema-kanban", tema);
+}
+
+function alternarTema() {
+    const temaAtual =
+        document.documentElement.getAttribute("data-tema");
+
+    const novoTema =
+        temaAtual === "escuro" ? "claro" : "escuro";
+
+    aplicarTema(novoTema);
+}
+
+// Recupera a preferência salva
+const temaSalvo = localStorage.getItem("tema-kanban");
+
+if (temaSalvo === "escuro") {
+    aplicarTema("escuro");
+} else {
+    aplicarTema("claro");
+}
+
+botaoAlternarTema.addEventListener("click", alternarTema);
+
+// ========================================
+// 18. CARREGAR TAREFAS AO ABRIR A PÁGINA
 // ========================================
 
 carregarTarefas();

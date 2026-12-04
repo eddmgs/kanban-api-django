@@ -152,11 +152,14 @@ Para utilizar:
 
 ## Testes automatizados
 
+O projeto conta com uma suíte de **14 testes unitários** em `tarefas/tests.py` que validam o ciclo completo do CRUD (`GET`, `POST`, `PUT`, `PATCH` e `DELETE`), regras de negócio (tamanho mínimo de título, validação de prazo apenas na criação e avanço de status), filtros, resumo e respostas de erro (`400`, `404` e `405`).
+
 Execute:
 
 ```bash
 python manage.py test
 ```
+
 
 ## Como contribuir
 
@@ -173,7 +176,6 @@ python manage.py test
 ### Edson Domingos Nascimento Filho
 
 - **Instagram:** [@eddmgs](https://www.instagram.com/eddmgs/)
-- **GitHub:** [eddmgs](https://github.com/eddmgs)
 - **LinkedIn:** [www.linkedin.com/in/edson-dn-filho]
 
 
@@ -190,6 +192,11 @@ python manage.py test
 **Miguel Artur da Conceição dos Santos**
 - Instagram: [@m_arturr](https://www.instagram.com/m_arturr/)
 - GitHub: [zMandias](https://github.com/zMandias)
+- LinkedIn: [Adicionar perfil]
+
+**Andrew Gabriel Bastos Costa Vieira**
+- Instagram: [@amd.afteryz](https://www.instagram.com/and.afteryz)
+- GitHub: [andrewgabriel1](https://github.com/andrewgaabriel1)
 - LinkedIn: [Adicionar perfil]
 
 ---
