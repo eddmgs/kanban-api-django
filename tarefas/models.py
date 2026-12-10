@@ -72,3 +72,26 @@ class Tarefa(models.Model):
 
     def __str__(self):
         return self.titulo
+
+
+class Comentario(models.Model):
+    tarefa = models.ForeignKey(
+        Tarefa, on_delete=models.CASCADE, related_name="comentarios",
+        verbose_name="Tarefa",
+    )
+    autor = models.ForeignKey(
+        Usuario, on_delete=models.PROTECT, related_name="comentarios",
+        verbose_name="Autor",
+    )
+    texto = models.TextField("Texto")
+    criado_em = models.DateTimeField("Criado em", auto_now_add=True)
+    editado = models.BooleanField("Editado", default=False)
+    editado_em = models.DateTimeField("Editado em", null=True, blank=True)
+
+    class Meta:
+        ordering = ["criado_em", "id"]
+        verbose_name = "Comentário"
+        verbose_name_plural = "Comentários"
+
+    def __str__(self):
+        return f"Comentário de {self.autor} em {self.tarefa}"
