@@ -95,3 +95,52 @@ class Comentario(models.Model):
 
     def __str__(self):
         return f"Comentário de {self.autor} em {self.tarefa}"
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            texto_anterior = type(self).objects.filter(pk=self.pk).values_list(
+                "texto", flat=True
+            ).first()
+            if texto_anterior is not None and texto_anterior != self.texto:
+                from django.utils import timezone
+
+                self.editado = True
+                self.editado_em = timezone.now()
+        super().save(*args, **kwargs)
+
+
+class ItemChecklist(models.Model):
+    tarefa = models.ForeignKey(
+        Tarefa, on_delete=models.CASCADE, related_name="itens_checklist",
+        verbose_name="Tarefa",
+    )
+    texto = models.CharField("Item", max_length=200)
+    concluido = models.BooleanField("Concluído", default=False)
+    ordem = models.PositiveIntegerField("Ordem", default=0)
+    criado_em = models.DateTimeField("Criado em", auto_now_add=True)
+
+    class Meta:
+        ordering = ["ordem", "id"]
+        verbose_name = "Item do checklist"
+        verbose_name_plural = "Itens do checklist"
+
+    def __str__(self):
+        return self.texto
+
+
+class Notificacao(models.Model):
+    tarefa = models.ForeignKey(
+        Tarefa, on_delete=models.CASCADE, related_name="notificacoes",
+        verbose_name="Tarefa",
+    )
+    mensagem = models.CharField("Mensagem", max_length=255)
+    lida = models.BooleanField("Lida", default=False)
+    criado_em = models.DateTimeField("Criada em", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-criado_em", "-id"]
+        verbose_name = "Notificação"
+        verbose_name_plural = "Notificações"
+
+    def __str__(self):
+        return self.mensagem
