@@ -5,12 +5,12 @@ from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
 
-from .models import Tarefa
-from .serializers import TarefaSerializer
+from .models import Comentario, ItemChecklist, Notificacao, Quadro, Tarefa, Usuario
+from .serializers import ComentarioSerializer, ItemChecklistSerializer, NotificacaoSerializer, QuadroSerializer, TarefaSerializer, UsuarioSerializer
 
 
 class TarefaViewSet(viewsets.ModelViewSet):
-    queryset = Tarefa.objects.all()
+    queryset = Tarefa.objects.select_related("quadro", "responsavel").all()
     serializer_class = TarefaSerializer
     filter_backends = [OrderingFilter]
     ordering_fields = ["prazo", "prioridade", "status", "id"]
@@ -21,14 +21,89 @@ class TarefaViewSet(viewsets.ModelViewSet):
         status_filtro = self.request.query_params.get("status")
         prioridade = self.request.query_params.get("prioridade")
         responsavel = self.request.query_params.get("responsavel")
+        quadro = self.request.query_params.get("quadro")
 
         if status_filtro:
             queryset = queryset.filter(status=status_filtro)
         if prioridade:
             queryset = queryset.filter(prioridade=prioridade)
         if responsavel:
-            queryset = queryset.filter(responsavel__icontains=responsavel)
+            queryset = queryset.filter(responsavel__nome__icontains=responsavel)
+        if quadro:
+            queryset = queryset.filter(quadro_id=quadro)
         return queryset
+
+    def criar_notificacao(self, tarefa, mensagem):
+        Notificacao.objects.create(tarefa=tarefa, mensagem=mensagem)
+
+    def perform_create(self, serializer):
+        tarefa = serializer.save()
+        self.criar_notificacao(tarefa, f'Tarefa "{tarefa.titulo}" criada.')
+
+    @action(detail=True, methods=["post"], url_path="duplicar")
+    def duplicar(self, request, pk=None):
+        original = self.get_object()
+        copia = Tarefa.objects.create(
+            titulo=f"{original.titulo} (cópia)", descricao=original.descricao,
+            quadro=original.quadro, responsavel=original.responsavel, prioridade=original.prioridade,
+            status=Tarefa.Status.A_FAZER, prazo=original.prazo, ordem=original.ordem,
+        )
+        for item in original.itens_checklist.all():
+            ItemChecklist.objects.create(tarefa=copia, texto=item.texto, ordem=item.ordem)
+        self.criar_notificacao(copia, f'Tarefa "{original.titulo}" duplicada.')
+        return Response(self.get_serializer(copia).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["get", "post"], url_path="checklist")
+    def checklist(self, request, pk=None):
+        tarefa = self.get_object()
+        if request.method == "GET":
+            return Response(ItemChecklistSerializer(tarefa.itens_checklist.all(), many=True).data)
+        serializer = ItemChecklistSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save(tarefa=tarefa)
+        self.criar_notificacao(tarefa, "Item adicionado ao checklist.")
+        return Response(ItemChecklistSerializer(item).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["patch", "delete"], url_path=r"checklist/(?P<item_id>[^/.]+)")
+    def item_checklist(self, request, pk=None, item_id=None):
+        tarefa = self.get_object()
+        try:
+            item = tarefa.itens_checklist.get(pk=item_id)
+        except ItemChecklist.DoesNotExist:
+            return Response({"detail": "Item não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        if request.method == "DELETE":
+            item.delete()
+            return Response(status=status.HTTP_204_NO_CONTENT)
+        serializer = ItemChecklistSerializer(item, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        item = serializer.save()
+        if "concluido" in request.data:
+            self.criar_notificacao(tarefa, "Item do checklist atualizado.")
+        return Response(ItemChecklistSerializer(item).data)
+
+    @action(detail=True, methods=["get", "post"], url_path="comentarios")
+    def comentarios(self, request, pk=None):
+        tarefa = self.get_object()
+        if request.method == "GET":
+            return Response(ComentarioSerializer(tarefa.comentarios.all(), many=True).data)
+        serializer = ComentarioSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        comentario = serializer.save(tarefa=tarefa)
+        self.criar_notificacao(tarefa, "Comentário adicionado.")
+        return Response(ComentarioSerializer(comentario).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["patch"], url_path=r"comentarios/(?P<comentario_id>[^/.]+)")
+    def editar_comentario(self, request, pk=None, comentario_id=None):
+        tarefa = self.get_object()
+        try:
+            comentario = tarefa.comentarios.get(pk=comentario_id)
+        except Comentario.DoesNotExist:
+            return Response({"detail": "Comentário não encontrado."}, status=status.HTTP_404_NOT_FOUND)
+        serializer = ComentarioSerializer(comentario, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        comentario = serializer.save()
+        self.criar_notificacao(tarefa, "Comentário editado.")
+        return Response(ComentarioSerializer(comentario).data)
 
     @action(detail=True, methods=["post"], url_path="mover")
     def mover(self, request, pk=None):
@@ -64,3 +139,23 @@ from django.shortcuts import render
 
 def pagina_kanban(request):
     return render(request, "tarefas/kanban.html")
+
+
+@api_view(["GET", "PATCH"])
+def notificacoes(request):
+    if request.method == "GET":
+        queryset = Notificacao.objects.select_related("tarefa")[:50]
+        return Response(NotificacaoSerializer(queryset, many=True).data)
+    ids = request.data.get("ids", [])
+    atualizadas = Notificacao.objects.filter(id__in=ids).update(lida=True)
+    return Response({"atualizadas": atualizadas})
+
+
+class QuadroViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Quadro.objects.filter(arquivado=False)
+    serializer_class = QuadroSerializer
+
+
+class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = Usuario.objects.filter(ativo=True)
+    serializer_class = UsuarioSerializer
