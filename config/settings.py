@@ -1,9 +1,25 @@
-
 import os
 from pathlib import Path
 
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+
 # Caminho principal do projeto
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Lê o arquivo .env da raiz do projeto (se existir).
+load_dotenv(BASE_DIR / ".env")
+
+
+def variavel_obrigatoria(nome):
+    """Devolve a variável de ambiente ou explica como corrigir a falta dela."""
+    valor = os.environ.get(nome)
+    if not valor:
+        raise ImproperlyConfigured(
+            f"Variável de ambiente {nome} não definida. "
+            "Copie .env.example para .env e preencha os valores."
+        )
+    return valor
 
 
 # ==========================================
@@ -100,11 +116,22 @@ WSGI_APPLICATION = "config.wsgi.application"
 
 DATABASES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": variavel_obrigatoria("DB_NAME"),
+        "USER": variavel_obrigatoria("DB_USER"),
+        "PASSWORD": variavel_obrigatoria("DB_PASSWORD"),
+        "HOST": os.environ.get("DB_HOST", "127.0.0.1"),
+        "PORT": os.environ.get("DB_PORT", "3306"),
+        "OPTIONS": {
+            "charset": "utf8mb4",
+        },
+        # Banco temporário usado por "python manage.py test".
+        "TEST": {
+            "CHARSET": "utf8mb4",
+            "COLLATION": "utf8mb4_unicode_ci",
+        },
     }
 }
-
 
 # ==========================================
 # VALIDAÇÃO DE SENHAS
