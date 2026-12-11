@@ -1,5 +1,9 @@
 
 const API_URL = "/api/tarefas/";
+const API_HEADERS = () => ({
+    "Content-Type": "application/json",
+    "X-CSRFToken": obterCSRFToken()
+});
 
 // ========================================
 // 1. RECUPERAR TOKEN CSRF
@@ -40,9 +44,38 @@ const botaoAbrirEdicao =
     document.getElementById("abrir-editar-tarefa");
 
 const botaoCancelar = document.getElementById("cancelar-edicao");
+const modalDetalhes = document.getElementById("modal-detalhes");
 
 // Armazena a tarefa selecionada pelo usuário
 let tarefaSelecionada = null;
+
+function notificar(mensagem) {
+    const toast = document.createElement("div");
+    toast.className = "toast";
+    toast.textContent = mensagem;
+    document.body.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 3200);
+}
+
+async function requisicaoAPI(url, opcoes = {}) {
+    const resposta = await fetch(url, {
+        ...opcoes,
+        headers: { ...API_HEADERS(), ...(opcoes.headers || {}) }
+    });
+
+    if (!resposta.ok) {
+        let mensagem = `Erro HTTP: ${resposta.status}`;
+        try {
+            const erro = await resposta.json();
+            mensagem = Object.values(erro).flat().join(" ") || mensagem;
+        } catch (erroJSON) {
+            console.error("Não foi possível ler a resposta de erro:", erroJSON);
+        }
+        throw new Error(mensagem);
+    }
+
+    return resposta.status === 204 ? null : resposta.json();
+}
 
 // ========================================
 // 3. ABRIR E FECHAR FORMULÁRIO DE CADASTRO
@@ -105,6 +138,8 @@ function abrirFormularioEdicao(tarefa) {
     document.getElementById("editar-responsavel").value =
         tarefa.responsavel || "";
 
+    document.getElementById("editar-quadro").value = tarefa.quadro;
+
     document.getElementById("editar-prioridade").value =
         tarefa.prioridade;
 
@@ -133,9 +168,41 @@ botaoAbrirEdicao.addEventListener("click", () => {
 // 7. CRIAR CARTÃO DE TAREFA
 // ========================================
 
+function criarSeloPrazo(tarefa) {
+    const selo = document.createElement("span");
+    selo.classList.add("selo-prazo");
+
+    if (!tarefa.prazo) {
+        selo.classList.add("prazo-sem-data");
+        selo.textContent = "Sem prazo";
+        return selo;
+    }
+
+    const hoje = new Date();
+    hoje.setHours(0, 0, 0, 0);
+    const prazo = new Date(`${tarefa.prazo}T00:00:00`);
+
+    if (tarefa.status === "feito") {
+        selo.classList.add("prazo-concluido");
+        selo.textContent = `Concluída · ${prazo.toLocaleDateString("pt-BR")}`;
+    } else if (prazo < hoje) {
+        selo.classList.add("prazo-atrasado");
+        selo.textContent = `Atrasada · ${prazo.toLocaleDateString("pt-BR")}`;
+    } else if (prazo.getTime() === hoje.getTime()) {
+        selo.classList.add("prazo-hoje");
+        selo.textContent = "Vence hoje";
+    } else {
+        selo.classList.add("prazo-em-dia");
+        selo.textContent = `Prazo · ${prazo.toLocaleDateString("pt-BR")}`;
+    }
+
+    return selo;
+}
+
 function criarCartao(tarefa) {
     const cartao = document.createElement("div");
     cartao.classList.add("tarefa");
+    cartao.classList.add(`prioridade-${tarefa.prioridade}`);
 
     const titulo = document.createElement("h3");
     titulo.textContent = tarefa.titulo;
@@ -145,7 +212,7 @@ function criarCartao(tarefa) {
 
     const responsavel = document.createElement("p");
     responsavel.textContent =
-        `Responsável: ${tarefa.responsavel || "Não definido"}`;
+        `Responsável: ${tarefa.responsavel_nome || "Não definido"} · Quadro: ${tarefa.quadro_nome}`;
 
     const prioridade = document.createElement("p");
     prioridade.textContent =
@@ -155,11 +222,18 @@ function criarCartao(tarefa) {
     prazo.textContent =
         `Prazo: ${tarefa.prazo || "Não definido"}`;
 
+    const seloPrazo = criarSeloPrazo(tarefa);
+    const seloPrioridade = document.createElement("span");
+    seloPrioridade.className = "selo-prioridade";
+    seloPrioridade.textContent = `Prioridade ${tarefa.prioridade}`;
+
     cartao.appendChild(titulo);
     cartao.appendChild(descricao);
     cartao.appendChild(responsavel);
     cartao.appendChild(prioridade);
     cartao.appendChild(prazo);
+    cartao.appendChild(seloPrazo);
+    cartao.appendChild(seloPrioridade);
 
     // Configura o cartão para arrastar
     cartao.draggable = true;
@@ -180,6 +254,26 @@ function criarCartao(tarefa) {
         selecionarTarefa(tarefa, cartao);
     });
 
+    cartao.addEventListener("dblclick", () => abrirDetalhes(tarefa));
+
+    const botaoDuplicar = document.createElement("button");
+    botaoDuplicar.type = "button";
+    botaoDuplicar.textContent = "Duplicar";
+    botaoDuplicar.classList.add("botao-duplicar");
+    botaoDuplicar.addEventListener("click", async (evento) => {
+        evento.stopPropagation();
+        try {
+            await requisicaoAPI(`${API_URL}${tarefa.id}/duplicar/`, {
+                method: "POST"
+            });
+            await carregarTarefas();
+            await carregarNotificacoes();
+            notificar("Tarefa duplicada.");
+        } catch (erro) {
+            notificar(erro.message);
+        }
+    });
+
     // Cria o botão de exclusão
     const botaoExcluir = document.createElement("button");
 
@@ -192,10 +286,164 @@ function criarCartao(tarefa) {
         excluirTarefa(tarefa.id);
     });
 
+    cartao.appendChild(botaoDuplicar);
     cartao.appendChild(botaoExcluir);
 
     return cartao;
 }
+
+// ========================================
+// 7.1 DETALHES, CHECKLIST E COMENTÁRIOS
+// ========================================
+
+async function abrirDetalhes(tarefa) {
+    tarefaSelecionada = tarefa;
+    document.getElementById("detalhe-titulo").textContent = tarefa.titulo;
+    document.getElementById("detalhe-descricao").textContent =
+        tarefa.descricao || "Sem descrição.";
+    document.getElementById("detalhe-responsavel").textContent =
+        `Responsável: ${tarefa.responsavel_nome || "Não definido"} · Quadro: ${tarefa.quadro_nome}`;
+    document.getElementById("detalhe-prazo").textContent =
+        `Prazo: ${tarefa.prazo || "Não definido"}`;
+    document.getElementById("detalhe-prioridade").textContent =
+        `Prioridade: ${tarefa.prioridade}`;
+
+    modalDetalhes.showModal();
+    try {
+        await Promise.all([carregarChecklist(), carregarComentarios()]);
+    } catch (erro) {
+        notificar(erro.message);
+    }
+}
+
+async function carregarChecklist() {
+    const itens = await requisicaoAPI(
+        `${API_URL}${tarefaSelecionada.id}/checklist/`
+    );
+    const lista = document.getElementById("lista-checklist");
+    lista.replaceChildren();
+
+    itens.forEach((item) => {
+        const linha = document.createElement("li");
+        const rotulo = document.createElement("label");
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = item.concluido;
+        checkbox.addEventListener("change", async () => {
+            try {
+                await requisicaoAPI(
+                    `${API_URL}${tarefaSelecionada.id}/checklist/${item.id}/`,
+                    {
+                        method: "PATCH",
+                        body: JSON.stringify({ concluido: checkbox.checked })
+                    }
+                );
+                await carregarNotificacoes();
+            } catch (erro) {
+                notificar(erro.message);
+            }
+        });
+        const texto = document.createElement("span");
+        texto.textContent = item.texto;
+        rotulo.append(checkbox, texto);
+        linha.appendChild(rotulo);
+
+        const remover = document.createElement("button");
+        remover.type = "button";
+        remover.textContent = "Remover";
+        remover.addEventListener("click", async () => {
+            try {
+                await requisicaoAPI(
+                    `${API_URL}${tarefaSelecionada.id}/checklist/${item.id}/`,
+                    { method: "DELETE" }
+                );
+                await carregarChecklist();
+            } catch (erro) {
+                notificar(erro.message);
+            }
+        });
+        linha.appendChild(remover);
+        lista.appendChild(linha);
+    });
+}
+
+async function carregarComentarios() {
+    const comentarios = await requisicaoAPI(
+        `${API_URL}${tarefaSelecionada.id}/comentarios/`
+    );
+    const lista = document.getElementById("lista-comentarios");
+    lista.replaceChildren();
+
+    comentarios.forEach((comentario) => {
+        const linha = document.createElement("li");
+        const texto = document.createElement("p");
+        texto.textContent = comentario.texto;
+        const meta = document.createElement("small");
+        meta.textContent = `${comentario.autor_nome} · ${new Date(comentario.criado_em).toLocaleString("pt-BR")}${comentario.editado ? " · Editado" : ""}`;
+        linha.append(texto, meta);
+
+        const editar = document.createElement("button");
+        editar.type = "button";
+        editar.textContent = "Editar";
+        editar.addEventListener("click", async () => {
+            const textoNovo = prompt("Editar comentário:", comentario.texto);
+            if (textoNovo === null || !textoNovo.trim()) return;
+            try {
+                await requisicaoAPI(
+                    `${API_URL}${tarefaSelecionada.id}/comentarios/${comentario.id}/`,
+                    { method: "PATCH", body: JSON.stringify({ texto: textoNovo }) }
+                );
+                await carregarComentarios();
+                await carregarNotificacoes();
+                notificar("Comentário editado.");
+            } catch (erro) {
+                notificar(erro.message);
+            }
+        });
+        linha.appendChild(editar);
+        lista.appendChild(linha);
+    });
+}
+
+document.getElementById("fechar-detalhes").addEventListener("click", () => {
+    modalDetalhes.close();
+});
+
+document.getElementById("form-checklist").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    const campo = document.getElementById("novo-item-checklist");
+    try {
+        await requisicaoAPI(`${API_URL}${tarefaSelecionada.id}/checklist/`, {
+            method: "POST",
+            body: JSON.stringify({ texto: campo.value })
+        });
+        campo.value = "";
+        await carregarChecklist();
+        await carregarNotificacoes();
+        notificar("Item adicionado ao checklist.");
+    } catch (erro) {
+        notificar(erro.message);
+    }
+});
+
+document.getElementById("form-comentario").addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    try {
+        await requisicaoAPI(`${API_URL}${tarefaSelecionada.id}/comentarios/`, {
+            method: "POST",
+            body: JSON.stringify({
+                autor: document.getElementById("autor-comentario").value,
+                texto: document.getElementById("texto-comentario").value
+            })
+        });
+        document.getElementById("texto-comentario").value = "";
+        await carregarComentarios();
+        await carregarNotificacoes();
+        notificar("Comentário adicionado.");
+    } catch (erro) {
+        notificar(erro.message);
+    }
+});
 
 // ========================================
 // 8. ADICIONAR TAREFA NA COLUNA CORRETA
@@ -259,7 +507,8 @@ formulario.addEventListener("submit", async (evento) => {
     const novaTarefa = {
         titulo: document.getElementById("titulo").value,
         descricao: document.getElementById("descricao").value,
-        responsavel: document.getElementById("responsavel").value,
+        quadro: document.getElementById("quadro").value,
+        responsavel: document.getElementById("responsavel").value || null,
         prioridade: document.getElementById("prioridade").value,
         status: document.getElementById("status").value,
         prazo: document.getElementById("prazo").value || null
@@ -297,7 +546,8 @@ formulario.addEventListener("submit", async (evento) => {
 
         await carregarTarefas();
 
-        alert("Tarefa cadastrada com sucesso!");
+        await carregarNotificacoes();
+        notificar("Tarefa cadastrada com sucesso!");
 
     } catch (erro) {
         console.error("Erro na comunicação com a API:", erro);
@@ -318,7 +568,8 @@ formularioEdicao.addEventListener("submit", async (evento) => {
     const tarefaAtualizada = {
         titulo: document.getElementById("editar-titulo").value,
         descricao: document.getElementById("editar-descricao").value,
-        responsavel: document.getElementById("editar-responsavel").value,
+        quadro: document.getElementById("editar-quadro").value,
+        responsavel: document.getElementById("editar-responsavel").value || null,
         prioridade: document.getElementById("editar-prioridade").value,
         status: document.getElementById("editar-status").value,
         prazo: document.getElementById("editar-prazo").value || null
@@ -356,7 +607,7 @@ formularioEdicao.addEventListener("submit", async (evento) => {
 
         await carregarTarefas();
 
-        alert("Tarefa atualizada com sucesso!");
+        notificar("Tarefa atualizada com sucesso!");
 
     } catch (erro) {
         console.error("Erro na comunicação com a API:", erro);
@@ -533,7 +784,95 @@ if (temaSalvo === "escuro") {
 botaoAlternarTema.addEventListener("click", alternarTema);
 
 // ========================================
-// 18. CARREGAR TAREFAS AO ABRIR A PÁGINA
+// 18. CARREGAR QUADROS E USUÁRIOS
 // ========================================
 
+async function carregarOpcoes() {
+    try {
+        const [quadros, usuarios] = await Promise.all([
+            requisicaoAPI("/api/quadros/"),
+            requisicaoAPI("/api/usuarios/")
+        ]);
+
+        [
+            document.getElementById("quadro"),
+            document.getElementById("editar-quadro")
+        ].forEach((select) => {
+            const valorAtual = select.value;
+            select.replaceChildren();
+            quadros.forEach((quadro) => {
+                select.add(new Option(quadro.nome, quadro.id));
+            });
+            if (valorAtual) select.value = valorAtual;
+        });
+
+        [
+            document.getElementById("responsavel"),
+            document.getElementById("editar-responsavel")
+        ].forEach((select) => {
+            const valorAtual = select.value;
+            select.replaceChildren(new Option("Sem responsável", ""));
+            usuarios.forEach((usuario) => {
+                select.add(new Option(usuario.nome, usuario.id));
+            });
+            if (valorAtual) select.value = valorAtual;
+        });
+
+        const autor = document.getElementById("autor-comentario");
+        usuarios.forEach((usuario) => {
+            autor.add(new Option(usuario.nome, usuario.id));
+        });
+    } catch (erro) {
+        console.error("Erro ao carregar quadros e usuários:", erro);
+        notificar("Cadastre um quadro e usuários ativos pelo admin.");
+    }
+}
+
+// ========================================
+// 19. NOTIFICAÇÕES
+// ========================================
+
+async function carregarNotificacoes(marcarComoLidas = false) {
+    try {
+        const notificacoes = await requisicaoAPI("/api/notificacoes/");
+        const pendentes = notificacoes.filter((item) => !item.lida);
+        const contador = document.getElementById("contador-notificacoes");
+        contador.textContent = pendentes.length ? `(${pendentes.length})` : "";
+
+        const lista = document.getElementById("lista-notificacoes");
+        lista.replaceChildren();
+        notificacoes.forEach((item) => {
+            const linha = document.createElement("li");
+            linha.textContent = `${item.mensagem} · ${new Date(item.criado_em).toLocaleString("pt-BR")}`;
+            lista.appendChild(linha);
+        });
+
+        if (marcarComoLidas && pendentes.length) {
+            await requisicaoAPI("/api/notificacoes/", {
+                method: "PATCH",
+                body: JSON.stringify({ ids: pendentes.map((item) => item.id) })
+            });
+            contador.textContent = "";
+        }
+    } catch (erro) {
+        console.error("Erro ao carregar notificações:", erro);
+    }
+}
+
+document.getElementById("abrir-notificacoes").addEventListener("click", () => {
+    const painel = document.getElementById("painel-notificacoes");
+    painel.hidden = !painel.hidden;
+    carregarNotificacoes(!painel.hidden);
+});
+
+document.getElementById("fechar-notificacoes").addEventListener("click", () => {
+    document.getElementById("painel-notificacoes").hidden = true;
+});
+
+// ========================================
+// 20. CARREGAR TAREFAS AO ABRIR A PÁGINA
+// ========================================
+
+carregarOpcoes();
 carregarTarefas();
+carregarNotificacoes();
