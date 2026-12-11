@@ -1,7 +1,49 @@
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Tarefa
+from .models import Comentario, ItemChecklist, Notificacao, Quadro, Tarefa, Usuario
+
+
+class QuadroSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Quadro
+        fields = ["id", "nome", "descricao", "arquivado", "criado_em"]
+        read_only_fields = ["id", "criado_em"]
+
+
+class UsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Usuario
+        fields = ["id", "nome", "email", "cargo", "ativo"]
+        read_only_fields = ["id"]
+
+
+class ItemChecklistSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ItemChecklist
+        fields = ["id", "texto", "concluido", "ordem", "criado_em"]
+        read_only_fields = ["id", "criado_em"]
+
+
+class ComentarioSerializer(serializers.ModelSerializer):
+    autor_nome = serializers.CharField(source="autor.nome", read_only=True)
+
+    class Meta:
+        model = Comentario
+        fields = ["id", "autor", "autor_nome", "texto", "criado_em", "editado", "editado_em"]
+        read_only_fields = ["id", "criado_em", "editado", "editado_em"]
+
+    def validate_texto(self, value):
+        if not value.strip():
+            raise serializers.ValidationError("O comentário não pode ficar vazio.")
+        return value.strip()
+
+
+class NotificacaoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Notificacao
+        fields = ["id", "tarefa", "mensagem", "lida", "criado_em"]
+        read_only_fields = ["id", "tarefa", "mensagem", "criado_em"]
 
 # Cria automaticamente a conversão com base na tabela "Tarefa"
 class TarefaSerializer(serializers.ModelSerializer):
