@@ -49,6 +49,24 @@ class ComentarioSerializer(serializers.ModelSerializer):
         return value.strip()
 
 
+class ComentarioCompletoSerializer(ComentarioSerializer):
+    """Usado em /api/comentarios/, onde a tarefa vem no corpo da requisição.
+
+    Na rota aninhada (/api/tarefas/{id}/comentarios/) a tarefa vem da URL,
+    por isso lá continua valendo o ComentarioSerializer simples.
+    """
+
+    class Meta(ComentarioSerializer.Meta):
+        fields = ["id", "tarefa", "autor", "autor_nome", "texto", "criado_em", "editado", "editado_em"]
+
+    def validate_tarefa(self, value):
+        if self.instance is not None and value != self.instance.tarefa:
+            raise serializers.ValidationError(
+                "Não é possível mover o comentário para outra tarefa."
+            )
+        return value
+
+
 class NotificacaoSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notificacao

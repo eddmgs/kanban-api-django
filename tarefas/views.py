@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from .models import Comentario, ItemChecklist, Notificacao, Quadro, Tarefa, Usuario
 from .serializers import (
+    ComentarioCompletoSerializer,
     ComentarioSerializer,
     ItemChecklistSerializer,
     NotificacaoSerializer,
@@ -15,6 +16,17 @@ from .serializers import (
     TarefaSerializer,
     UsuarioSerializer,
 )
+
+
+def parametro_inteiro(request, nome):
+    """Lê um query param que deve ser um ID. Retorna None se não foi enviado."""
+    valor = request.query_params.get(nome)
+    if valor is None or valor.strip() == "":
+        return None
+    try:
+        return int(valor)
+    except ValueError:
+        raise ValidationError({nome: "Informe um ID numérico."})
 
 
 def parametro_booleano(request, nome, padrao):
@@ -295,3 +307,34 @@ class UsuarioViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
             if ativo is not None:
                 queryset = queryset.filter(ativo=ativo)
         return queryset
+
+
+class ComentarioViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
+    """CRUD de comentários, com filtros ?tarefa=<id> e ?autor=<id>."""
+
+    queryset = Comentario.objects.select_related("autor", "tarefa")
+    serializer_class = ComentarioCompletoSerializer
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == "list":
+            tarefa_id = parametro_inteiro(self.request, "tarefa")
+            autor_id = parametro_inteiro(self.request, "autor")
+            if tarefa_id is not None:
+                queryset = queryset.filter(tarefa_id=tarefa_id)
+            if autor_id is not None:
+                queryset = queryset.filter(autor_id=autor_id)
+        return queryset
+
+    def perform_create(self, serializer):
+        comentario = serializer.save()
+        Notificacao.objects.create(
+            tarefa=comentario.tarefa, mensagem="Comentário adicionado."
+        )
+
+    def perform_update(self, serializer):
+        comentario = serializer.save()
+        if comentario.editado:
+            Notificacao.objects.create(
+                tarefa=comentario.tarefa, mensagem="Comentário editado."
+            )

@@ -367,3 +367,52 @@ class ExclusaoProtegidaTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.tarefa.refresh_from_db()
         self.assertIsNone(self.tarefa.responsavel)
+
+
+class ComentarioRotaPropriaTests(APITestCase):
+    def setUp(self):
+        quadro = Quadro.objects.create(nome="Q")
+        self.autor = Usuario.objects.create(nome="Ana", email="ana@x.com", cargo="Dev")
+        prazo = timezone.localdate()
+        self.t1 = Tarefa.objects.create(titulo="T1", quadro=quadro, prazo=prazo)
+        self.t2 = Tarefa.objects.create(titulo="T2", quadro=quadro, prazo=prazo)
+
+    def criar(self, tarefa, texto="Olá"):
+        return self.client.post(
+            "/api/comentarios/",
+            {"tarefa": tarefa.pk, "autor": self.autor.pk, "texto": texto},
+            format="json",
+        )
+
+    def test_criar_e_filtrar_por_tarefa(self):
+        self.assertEqual(self.criar(self.t1).status_code, status.HTTP_201_CREATED)
+        self.criar(self.t2)
+        lista = self.client.get(f"/api/comentarios/?tarefa={self.t1.pk}")
+        self.assertEqual(len(lista.data), 1)
+        self.assertEqual(lista.data[0]["autor_nome"], "Ana")
+        self.assertEqual(len(self.client.get("/api/comentarios/").data), 2)
+
+    def test_comentario_vazio_retorna_400(self):
+        self.assertEqual(self.criar(self.t1, "   ").status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_editar_marca_como_editado(self):
+        url = f"/api/comentarios/{self.criar(self.t1).data['id']}/"
+        response = self.client.patch(url, {"texto": "Novo"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["editado"])
+
+    def test_nao_permite_mover_para_outra_tarefa(self):
+        url = f"/api/comentarios/{self.criar(self.t1).data['id']}/"
+        response = self.client.patch(url, {"tarefa": self.t2.pk}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_excluir_e_404_depois(self):
+        url = f"/api/comentarios/{self.criar(self.t1).data['id']}/"
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_filtro_invalido_retorna_400(self):
+        self.assertEqual(
+            self.client.get("/api/comentarios/?tarefa=x").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
