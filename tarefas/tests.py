@@ -5,7 +5,7 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import ItemChecklist, Quadro, Tarefa, Usuario
+from .models import Comentario, ItemChecklist, Notificacao, Quadro, Tarefa, Usuario
 
 
 class TarefaAPITests(APITestCase):
@@ -218,3 +218,31 @@ class TarefaAPITests(APITestCase):
         )
         notificacoes = self.client.get("/api/notificacoes/").data
         self.assertTrue(any("duplicada" in item["mensagem"] for item in notificacoes))
+
+    def test_editar_tarefa_cria_notificacao(self):
+        tarefa = self.criar_tarefa()
+        response = self.client.patch(
+            f"/api/tarefas/{tarefa.pk}/", {"titulo": "Título atualizado"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(Notificacao.objects.filter(tarefa=tarefa, mensagem__contains="atualizada").exists())
+
+    def test_rotas_de_quadros_usuarios_e_notificacoes(self):
+        tarefa = self.criar_tarefa()
+        Notificacao.objects.create(tarefa=tarefa, mensagem="Teste")
+        quadros = self.client.get("/api/quadros/")
+        usuarios = self.client.get("/api/usuarios/")
+        notificacoes = self.client.get("/api/notificacoes/")
+        self.assertEqual(quadros.status_code, status.HTTP_200_OK)
+        self.assertEqual(usuarios.status_code, status.HTTP_200_OK)
+        self.assertEqual(notificacoes.status_code, status.HTTP_200_OK)
+        self.assertEqual(quadros.data[0]["id"], self.quadro.pk)
+        self.assertEqual(usuarios.data[0]["id"], self.usuario.pk)
+        self.assertEqual(notificacoes.data[0]["mensagem"], "Teste")
+
+    def test_lista_comentarios(self):
+        tarefa = self.criar_tarefa()
+        Comentario.objects.create(tarefa=tarefa, autor=self.usuario, texto="Olá")
+        response = self.client.get(f"/api/tarefas/{tarefa.pk}/comentarios/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data[0]["texto"], "Olá")
