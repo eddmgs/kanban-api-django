@@ -1,13 +1,33 @@
 {
   "info": {
     "name": "API Kanban - Tarefas",
-    "description": "Coleção de testes da API de quadro de tarefas. Ajuste a variável base_url e o id conforme necessário. Ajuste 'prazo' para uma data futura ao criar.",
+    "description": "Coleção da API Kanban. Configure base_url, quadro_id, usuario_id, tarefa_id, item_id e comentario_id. Tarefa exige quadro (ID), responsável aceita ID de usuário ou null, e prazo é obrigatório.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
     {
       "key": "base_url",
       "value": "http://127.0.0.1:8000"
+    },
+    {
+      "value": "1",
+      "key": "quadro_id"
+    },
+    {
+      "value": "1",
+      "key": "usuario_id"
+    },
+    {
+      "value": "1",
+      "key": "tarefa_id"
+    },
+    {
+      "value": "1",
+      "key": "item_id"
+    },
+    {
+      "value": "1",
+      "key": "comentario_id"
     }
   ],
   "item": [
@@ -124,7 +144,7 @@
         "description": "",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"titulo\": \"Montar o quadro\",\n  \"descricao\": \"Criar as colunas e cards\",\n  \"responsavel\": \"Ana\",\n  \"prioridade\": \"alta\",\n  \"status\": \"a_fazer\",\n  \"prazo\": \"2026-12-31\",\n  \"ordem\": 1\n}",
+          "raw": "{\n  \"titulo\": \"Montar o quadro\",\n  \"descricao\": \"Criar as colunas e cards\",\n  \"quadro\": {{quadro_id}},\n  \"responsavel\": {{usuario_id}},\n  \"prioridade\": \"alta\",\n  \"status\": \"a_fazer\",\n  \"prazo\": \"2026-12-31\",\n  \"ordem\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -176,7 +196,7 @@
         "description": "",
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"titulo\": \"Montar o quadro Kanban\",\n  \"descricao\": \"Criar as colunas e cards\",\n  \"responsavel\": \"Ana\",\n  \"prioridade\": \"media\",\n  \"status\": \"a_fazer\",\n  \"prazo\": \"2026-12-31\",\n  \"ordem\": 1\n}",
+          "raw": "{\n  \"titulo\": \"Montar o quadro Kanban\",\n  \"descricao\": \"Criar as colunas e cards\",\n  \"quadro\": {{quadro_id}},\n  \"responsavel\": {{usuario_id}},\n  \"prioridade\": \"alta\",\n  \"status\": \"a_fazer\",\n  \"prazo\": \"2026-12-31\",\n  \"ordem\": 1\n}",
           "options": {
             "raw": {
               "language": "json"
@@ -344,6 +364,184 @@
         },
         "description": ""
       }
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "GET",
+        "url": "{{base_url}}/api/quadros/"
+      },
+      "name": "Listar quadros ativos"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "GET",
+        "url": "{{base_url}}/api/usuarios/"
+      },
+      "name": "Listar usuários ativos"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "POST",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/duplicar/"
+      },
+      "name": "Duplicar tarefa"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "GET",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/checklist/"
+      },
+      "name": "Listar checklist da tarefa"
+    },
+    {
+      "request": {
+        "body": {
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw",
+          "raw": "{\"texto\":\"Revisar entrega\"}"
+        },
+        "description": "",
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "method": "POST",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/checklist/"
+      },
+      "name": "Adicionar item ao checklist"
+    },
+    {
+      "request": {
+        "body": {
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw",
+          "raw": "{\"concluido\":true}"
+        },
+        "description": "",
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "method": "PATCH",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/checklist/{{item_id}}/"
+      },
+      "name": "Atualizar item do checklist"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "DELETE",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/checklist/{{item_id}}/"
+      },
+      "name": "Excluir item do checklist"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "GET",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/comentarios/"
+      },
+      "name": "Listar comentários da tarefa"
+    },
+    {
+      "request": {
+        "body": {
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw",
+          "raw": "{\"autor\":{{usuario_id}},\"texto\":\"Comentário de teste\"}"
+        },
+        "description": "",
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "method": "POST",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/comentarios/"
+      },
+      "name": "Adicionar comentário"
+    },
+    {
+      "request": {
+        "body": {
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw",
+          "raw": "{\"texto\":\"Comentário editado\"}"
+        },
+        "description": "",
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "method": "PATCH",
+        "url": "{{base_url}}/api/tarefas/{{tarefa_id}}/comentarios/{{comentario_id}}/"
+      },
+      "name": "Editar comentário"
+    },
+    {
+      "request": {
+        "description": "",
+        "header": [],
+        "method": "GET",
+        "url": "{{base_url}}/api/notificacoes/"
+      },
+      "name": "Listar notificações"
+    },
+    {
+      "request": {
+        "body": {
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          },
+          "mode": "raw",
+          "raw": "{\"ids\":[1]}"
+        },
+        "description": "",
+        "header": [
+          {
+            "value": "application/json",
+            "key": "Content-Type"
+          }
+        ],
+        "method": "PATCH",
+        "url": "{{base_url}}/api/notificacoes/"
+      },
+      "name": "Marcar notificações como lidas"
     }
   ]
 }
