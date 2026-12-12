@@ -264,15 +264,26 @@ function criarCartao(tarefa) {
     // Configura o cartão para arrastar
     cartao.draggable = true;
 
+    let temporizadorArraste = null;
+
     cartao.addEventListener("dragstart", (evento) => {
         evento.dataTransfer.setData("text/plain", String(tarefa.id));
         evento.dataTransfer.effectAllowed = "move";
 
+        // O navegador tira a "foto" do cartão logo depois deste evento e a
+        // usa como cartão que acompanha o mouse. Por isso, neste instante ele
+        // recebe só o visual sólido (.arrastando). O cartão que fica na coluna
+        // é esmaecido em seguida (.arrastando-origem), sem afetar a foto.
         cartao.classList.add("arrastando");
+        temporizadorArraste = window.setTimeout(() => {
+            cartao.classList.remove("arrastando");
+            cartao.classList.add("arrastando-origem");
+        }, 0);
     });
 
     cartao.addEventListener("dragend", () => {
-        cartao.classList.remove("arrastando");
+        window.clearTimeout(temporizadorArraste);
+        cartao.classList.remove("arrastando", "arrastando-origem");
     });
 
     // Seleciona o cartão ao clicar
@@ -800,40 +811,122 @@ async function carregarOpcoes() {
 }
 
 // ========================================
+// 18.1 CRIAÇÃO RÁPIDA DE QUADRO
+// ========================================
+
+const modalNovoQuadro = document.getElementById("modal-novo-quadro");
+const formNovoQuadro = document.getElementById("form-novo-quadro");
+const campoNomeNovoQuadro = document.getElementById("nome-novo-quadro");
+const erroNovoQuadro = document.getElementById("erro-novo-quadro");
+
+function mostrarErroNovoQuadro(mensagem) {
+    erroNovoQuadro.textContent = mensagem || "";
+    erroNovoQuadro.hidden = !mensagem;
+}
+
+document.getElementById("abrir-novo-quadro").addEventListener("click", () => {
+    formNovoQuadro.reset();
+    mostrarErroNovoQuadro("");
+    modalNovoQuadro.showModal();
+    campoNomeNovoQuadro.focus();
+});
+
+document.getElementById("fechar-novo-quadro").addEventListener("click", () => {
+    modalNovoQuadro.close();
+});
+
+formNovoQuadro.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+
+    const botaoCriar = formNovoQuadro.querySelector("button[type='submit']");
+    botaoCriar.disabled = true;
+    mostrarErroNovoQuadro("");
+
+    try {
+        const quadro = await requisicaoAPI("/api/quadros/", {
+            method: "POST",
+            body: JSON.stringify({ nome: campoNomeNovoQuadro.value.trim() })
+        });
+
+        // Inclui o novo quadro nas listas, sem recarregar nada da página
+        ["quadro", "editar-quadro"].forEach((id) => {
+            document.getElementById(id).add(new Option(quadro.nome, quadro.id));
+        });
+        document.getElementById("quadro").value = String(quadro.id);
+
+        modalNovoQuadro.close();
+        notificar(`Quadro "${quadro.nome}" criado.`);
+    } catch (erro) {
+        mostrarErroNovoQuadro(erro.message);
+    } finally {
+        botaoCriar.disabled = false;
+    }
+});
+
+// ========================================
 // 19. NOTIFICAÇÕES
 // ========================================
 
-async function carregarNotificacoes(marcarComoLidas = false) {
+// true  = marca tudo como lido assim que o painel é aberto
+// false = só marca quando o usuário clica em "Marcar todas como lidas"
+const MARCAR_LIDAS_AO_ABRIR = false;
+
+const painelNotificacoes = document.getElementById("painel-notificacoes");
+const botaoMarcarLidas = document.getElementById("marcar-notificacoes-lidas");
+
+// Notificações ainda não lidas, conforme a última resposta da API
+let notificacoesPendentes = [];
+
+async function carregarNotificacoes() {
     try {
         const notificacoes = await requisicaoAPI("/api/notificacoes/");
-        const pendentes = notificacoes.filter((item) => !item.lida);
+        notificacoesPendentes = notificacoes.filter((item) => !item.lida);
+
         const contador = document.getElementById("contador-notificacoes");
-        contador.textContent = pendentes.length ? `(${pendentes.length})` : "";
+        contador.textContent = notificacoesPendentes.length
+            ? `(${notificacoesPendentes.length})`
+            : "";
+        botaoMarcarLidas.disabled = notificacoesPendentes.length === 0;
 
         const lista = document.getElementById("lista-notificacoes");
         lista.replaceChildren();
         notificacoes.forEach((item) => {
             const linha = document.createElement("li");
+            linha.classList.toggle("nao-lida", !item.lida);
             linha.textContent = `${item.mensagem} · ${new Date(item.criado_em).toLocaleString("pt-BR")}`;
             lista.appendChild(linha);
         });
-
-        if (marcarComoLidas && pendentes.length) {
-            await requisicaoAPI("/api/notificacoes/", {
-                method: "PATCH",
-                body: JSON.stringify({ ids: pendentes.map((item) => item.id) })
-            });
-            contador.textContent = "";
-        }
     } catch (erro) {
         console.error("Erro ao carregar notificações:", erro);
     }
 }
 
-document.getElementById("abrir-notificacoes").addEventListener("click", () => {
-    const painel = document.getElementById("painel-notificacoes");
-    painel.hidden = !painel.hidden;
-    carregarNotificacoes(!painel.hidden);
+async function marcarTodasComoLidas() {
+    if (!notificacoesPendentes.length) return;
+
+    try {
+        await requisicaoAPI("/api/notificacoes/", {
+            method: "PATCH",
+            body: JSON.stringify({
+                ids: notificacoesPendentes.map((item) => item.id)
+            })
+        });
+        await carregarNotificacoes();
+    } catch (erro) {
+        notificar(erro.message);
+    }
+}
+
+botaoMarcarLidas.addEventListener("click", marcarTodasComoLidas);
+
+document.getElementById("abrir-notificacoes").addEventListener("click", async () => {
+    painelNotificacoes.hidden = !painelNotificacoes.hidden;
+    if (painelNotificacoes.hidden) return;
+
+    await carregarNotificacoes();
+    if (MARCAR_LIDAS_AO_ABRIR) {
+        await marcarTodasComoLidas();
+    }
 });
 
 document.getElementById("fechar-notificacoes").addEventListener("click", () => {

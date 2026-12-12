@@ -1,5 +1,5 @@
 from django.shortcuts import render
-from rest_framework import status, viewsets
+from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action, api_view
 from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
@@ -213,7 +213,7 @@ def notificacoes(request):
     return Response({"atualizadas": atualizadas})
 
 
-class QuadroViewSet(viewsets.ReadOnlyModelViewSet):
+class QuadroViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
     queryset = Quadro.objects.filter(arquivado=False)
     serializer_class = QuadroSerializer
 
