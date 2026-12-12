@@ -121,9 +121,33 @@ function selecionarTarefa(tarefa, cartao) {
 // 5. ABRIR FORMULÁRIO DE EDIÇÃO
 // ========================================
 
-function abrirFormularioEdicao(tarefa) {
+async function abrirFormularioEdicao(tarefa) {
     if (!tarefa) {
         return;
+    }
+
+    await carregarOpcoes();
+
+    const campoResponsavel = document.getElementById("editar-responsavel");
+    if (
+        tarefa.responsavel &&
+        !Array.from(campoResponsavel.options).some(
+            (opcao) => opcao.value === String(tarefa.responsavel)
+        )
+    ) {
+        campoResponsavel.add(
+            new Option(`${tarefa.responsavel_nome} (inativo)`, tarefa.responsavel)
+        );
+    }
+
+    const campoQuadro = document.getElementById("editar-quadro");
+    if (
+        !Array.from(campoQuadro.options).some(
+            (opcao) => opcao.value === String(tarefa.quadro)
+        )
+    ) {
+        const sufixo = tarefa.quadro_arquivado ? " (arquivado)" : " (indisponível)";
+        campoQuadro.add(new Option(`${tarefa.quadro_nome}${sufixo}`, tarefa.quadro));
     }
 
     areaEdicao.style.display = "block";
@@ -160,7 +184,9 @@ function abrirFormularioEdicao(tarefa) {
 
 botaoAbrirEdicao.addEventListener("click", () => {
     if (tarefaSelecionada) {
-        abrirFormularioEdicao(tarefaSelecionada);
+        abrirFormularioEdicao(tarefaSelecionada).catch((erro) => {
+            notificar(erro.message);
+        });
     }
 });
 
@@ -254,14 +280,21 @@ function criarCartao(tarefa) {
         selecionarTarefa(tarefa, cartao);
     });
 
-    cartao.addEventListener("dblclick", () => abrirDetalhes(tarefa));
+    cartao.addEventListener("dblclick", (evento) => {
+        if (evento.target.closest("button")) return;
+        abrirDetalhes(tarefa);
+    });
 
     const botaoDuplicar = document.createElement("button");
     botaoDuplicar.type = "button";
     botaoDuplicar.textContent = "Duplicar";
     botaoDuplicar.classList.add("botao-duplicar");
+    let ultimoCliqueDuplicar = 0;
     botaoDuplicar.addEventListener("click", async (evento) => {
         evento.stopPropagation();
+        const agora = Date.now();
+        if (agora - ultimoCliqueDuplicar < 400) return;
+        ultimoCliqueDuplicar = agora;
         try {
             await requisicaoAPI(`${API_URL}${tarefa.id}/duplicar/`, {
                 method: "POST"
@@ -272,6 +305,9 @@ function criarCartao(tarefa) {
         } catch (erro) {
             notificar(erro.message);
         }
+    });
+    botaoDuplicar.addEventListener("dblclick", (evento) => {
+        evento.stopPropagation();
     });
 
     // Cria o botão de exclusão
@@ -284,6 +320,9 @@ function criarCartao(tarefa) {
         evento.stopPropagation();
 
         excluirTarefa(tarefa.id);
+    });
+    botaoExcluir.addEventListener("dblclick", (evento) => {
+        evento.stopPropagation();
     });
 
     cartao.appendChild(botaoDuplicar);
@@ -472,13 +511,7 @@ function adicionarTarefaNaColuna(tarefa) {
 
 async function carregarTarefas() {
     try {
-        const resposta = await fetch(API_URL);
-
-        if (!resposta.ok) {
-            throw new Error(`Erro HTTP: ${resposta.status}`);
-        }
-
-        const tarefas = await resposta.json();
+        const tarefas = await requisicaoAPI(API_URL);
 
         // Limpa as colunas
         colunaAFazer.innerHTML = "";
@@ -494,6 +527,7 @@ async function carregarTarefas() {
 
     } catch (erro) {
         console.error("Erro ao carregar tarefas:", erro);
+        notificar(erro.message);
     }
 }
 
@@ -515,30 +549,10 @@ formulario.addEventListener("submit", async (evento) => {
     };
 
     try {
-        const resposta = await fetch(API_URL, {
+        await requisicaoAPI(API_URL, {
             method: "POST",
-
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": obterCSRFToken()
-            },
-
             body: JSON.stringify(novaTarefa)
         });
-
-        if (!resposta.ok) {
-            const erro = await resposta.json();
-
-            console.error("Erro ao cadastrar tarefa:", erro);
-
-            alert("Não foi possível cadastrar a tarefa.");
-
-            return;
-        }
-
-        const tarefaCriada = await resposta.json();
-
-        console.log("Tarefa cadastrada:", tarefaCriada);
 
         formulario.reset();
 
@@ -551,8 +565,7 @@ formulario.addEventListener("submit", async (evento) => {
 
     } catch (erro) {
         console.error("Erro na comunicação com a API:", erro);
-
-        alert("Erro ao conectar com o servidor.");
+        notificar(erro.message);
     }
 });
 
@@ -576,43 +589,23 @@ formularioEdicao.addEventListener("submit", async (evento) => {
     };
 
     try {
-        const resposta = await fetch(`${API_URL}${id}/`, {
+        await requisicaoAPI(`${API_URL}${id}/`, {
             method: "PATCH",
-
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": obterCSRFToken()
-            },
-
             body: JSON.stringify(tarefaAtualizada)
         });
-
-        if (!resposta.ok) {
-            const erro = await resposta.json();
-
-            console.error("Erro ao atualizar tarefa:", erro);
-
-            alert("Não foi possível atualizar a tarefa.");
-
-            return;
-        }
-
-        const tarefaSalva = await resposta.json();
-
-        console.log("Tarefa atualizada:", tarefaSalva);
 
         formularioEdicao.reset();
 
         areaEdicao.style.display = "none";
 
         await carregarTarefas();
+        await carregarNotificacoes();
 
         notificar("Tarefa atualizada com sucesso!");
 
     } catch (erro) {
         console.error("Erro na comunicação com a API:", erro);
-
-        alert("Erro ao conectar com o servidor.");
+        notificar(erro.message);
     }
 });
 
@@ -640,28 +633,17 @@ async function excluirTarefa(id) {
     }
 
     try {
-        const resposta = await fetch(`${API_URL}${id}/`, {
-            method: "DELETE",
-
-            headers: {
-                "X-CSRFToken": obterCSRFToken()
-            }
-        });
-
-        if (!resposta.ok) {
-            throw new Error(`Erro HTTP: ${resposta.status}`);
-        }
+        await requisicaoAPI(`${API_URL}${id}/`, { method: "DELETE" });
 
         console.log("Tarefa excluída:", id);
 
         await carregarTarefas();
-
-        alert("Tarefa excluída com sucesso!");
+        await carregarNotificacoes();
+        notificar("Tarefa excluída com sucesso!");
 
     } catch (erro) {
         console.error("Erro ao excluir tarefa:", erro);
-
-        alert("Não foi possível excluir a tarefa.");
+        notificar(erro.message);
     }
 }
 
@@ -681,27 +663,16 @@ const STATUS_POR_COLUNA = {
 
 async function moverTarefaParaStatus(id, novoStatus) {
     try {
-        const resposta = await fetch(`${API_URL}${id}/`, {
+        await requisicaoAPI(`${API_URL}${id}/`, {
             method: "PATCH",
-
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken": obterCSRFToken()
-            },
-
             body: JSON.stringify({ status: novoStatus })
         });
-
-        if (!resposta.ok) {
-            throw new Error(`Erro HTTP: ${resposta.status}`);
-        }
-
         await carregarTarefas();
+        await carregarNotificacoes();
 
     } catch (erro) {
         console.error("Erro ao mover tarefa:", erro);
-
-        alert("Não foi possível mover a tarefa.");
+        notificar(erro.message);
     }
 }
 
