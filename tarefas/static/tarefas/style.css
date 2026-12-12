@@ -292,8 +292,7 @@ main {
     cursor: grabbing;
 }
 
-/* Cartão arrastado: o navegador usa este visual como o cartão que acompanha
-   o mouse. Fundo sólido, sem transparência e acima dos demais cartões. */
+
 .tarefa.arrastando {
     position: relative;
     z-index: 1000;
@@ -303,7 +302,7 @@ main {
     cursor: grabbing;
 }
 
-/* Cartão de origem: fica na coluna, esmaecido, enquanto o outro é arrastado */
+
 .tarefa.arrastando-origem {
     opacity: 0.4;
     outline: 2px dashed var(--cor-borda);
