@@ -4,7 +4,6 @@ from rest_framework.decorators import action, api_view
 from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
-
 from .models import Comentario, ItemChecklist, Notificacao, Quadro, Tarefa, Usuario
 from .serializers import (
     ComentarioSerializer,
@@ -55,6 +54,8 @@ class TarefaViewSet(viewsets.ModelViewSet):
                 tarefa,
                 f'Tarefa movida para "{tarefa.get_status_display()}".',
             )
+        else:
+            self.criar_notificacao(tarefa, f'Tarefa "{tarefa.titulo}" atualizada.')
 
     @action(detail=True, methods=["post"], url_path="duplicar")
     def duplicar(self, request, pk=None):
@@ -194,8 +195,6 @@ def resumo_tarefas(request):
     }
     return Response({"total": sum(contagens.values()), "por_status": contagens})
 
-
-from django.shortcuts import render
 
 def pagina_kanban(request):
     return render(request, "tarefas/kanban.html")
