@@ -454,7 +454,7 @@ python manage.py test
 - LinkedIn: [Adicionar perfil]
 
 **Andrew Gabriel Bastos Costa Vieira**
-- Instagram: [@amd.afteryz](https://www.instagram.com/and.afteryz)
+- Instagram: [@and.afteryz](https://www.instagram.com/and.afteryz)
 - GitHub: [andrewgabriel1](https://github.com/andrewgaabriel1)
 - LinkedIn: [Adicionar perfil]
 
