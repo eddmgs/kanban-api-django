@@ -1,0 +1,130 @@
+[
+  {
+    "model": "tarefas.quadro",
+    "pk": 1,
+    "fields": {
+      "nome": "Quadro Principal",
+      "descricao": "Fluxo principal de tarefas do projeto Kanban",
+      "arquivado": false,
+      "criado_em": "2026-12-10T10:00:00Z"
+    }
+  },
+  {
+    "model": "tarefas.quadro",
+    "pk": 2,
+    "fields": {
+      "nome": "Entrega 2 - Infra e Banco",
+      "descricao": "Configuracao do MySQL no Docker e evolucao da API",
+      "arquivado": false,
+      "criado_em": "2026-12-10T10:30:00Z"
+    }
+  },
+  {
+    "model": "tarefas.usuario",
+    "pk": 1,
+    "fields": {
+      "nome": "Douglas Santos",
+      "email": "douglas@exemplo.com",
+      "cargo": "Backend / Modelagem",
+      "ativo": true
+    }
+  },
+  {
+    "model": "tarefas.usuario",
+    "pk": 2,
+    "fields": {
+      "nome": "Caio Breno",
+      "email": "caio@exemplo.com",
+      "cargo": "Kanban / Frontend",
+      "ativo": true
+    }
+  },
+  {
+    "model": "tarefas.usuario",
+    "pk": 3,
+    "fields": {
+      "nome": "Edson Domingos",
+      "email": "edson@exemplo.com",
+      "cargo": "API / Integracao",
+      "ativo": true
+    }
+  },
+  {
+    "model": "tarefas.tarefa",
+    "pk": 1,
+    "fields": {
+      "titulo": "Subir MySQL 8.0 no Docker",
+      "descricao": "Configurar docker-compose.yml com healthcheck e utf8mb4",
+      "quadro": 2,
+      "responsavel": 1,
+      "prioridade": "alta",
+      "status": "fazendo",
+      "prazo": "2026-12-12",
+      "ordem": 1,
+      "criado_em": "2026-12-10T11:00:00Z"
+    }
+  },
+  {
+    "model": "tarefas.tarefa",
+    "pk": 2,
+    "fields": {
+      "titulo": "Corrigir arrastar tarefa no Kanban",
+      "descricao": "Sincronizar mudanca de coluna com o back-end",
+      "quadro": 1,
+      "responsavel": 2,
+      "prioridade": "media",
+      "status": "feito",
+      "prazo": "2026-12-11",
+      "ordem": 2,
+      "criado_em": "2026-12-10T11:15:00Z"
+    }
+  },
+  {
+    "model": "tarefas.tarefa",
+    "pk": 3,
+    "fields": {
+      "titulo": "Documentar backup e diagrama ER",
+      "descricao": "Atualizar README com comandos mysqldump e diagrama Mermaid",
+      "quadro": 2,
+      "responsavel": 3,
+      "prioridade": "baixa",
+      "status": "a_fazer",
+      "prazo": "2026-12-12",
+      "ordem": 3,
+      "criado_em": "2026-12-10T11:30:00Z"
+    }
+  },
+  {
+    "model": "tarefas.comentario",
+    "pk": 1,
+    "fields": {
+      "tarefa": 1,
+      "autor": 1,
+      "texto": "Models e migrations revisados na branch desenvolvimento.",
+      "criado_em": "2026-12-11T12:00:00Z",
+      "editado": false,
+      "editado_em": null
+    }
+  },
+  {
+    "model": "tarefas.itemchecklist",
+    "pk": 1,
+    "fields": {
+      "tarefa": 1,
+      "texto": "Testar conexao no DBeaver",
+      "concluido": true,
+      "ordem": 1,
+      "criado_em": "2026-12-11T12:05:00Z"
+    }
+  },
+  {
+    "model": "tarefas.notificacao",
+    "pk": 1,
+    "fields": {
+      "tarefa": 3,
+      "mensagem": "Tarefa criada no quadro Entrega 2 - Infra e Banco",
+      "lida": false,
+      "criada_em": "2026-12-11T12:10:00Z"
+    }
+  }
+]
