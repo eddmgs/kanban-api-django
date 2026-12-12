@@ -270,10 +270,6 @@ function criarCartao(tarefa) {
         evento.dataTransfer.setData("text/plain", String(tarefa.id));
         evento.dataTransfer.effectAllowed = "move";
 
-        // O navegador tira a "foto" do cartão logo depois deste evento e a
-        // usa como cartão que acompanha o mouse. Por isso, neste instante ele
-        // recebe só o visual sólido (.arrastando). O cartão que fica na coluna
-        // é esmaecido em seguida (.arrastando-origem), sem afetar a foto.
         cartao.classList.add("arrastando");
         temporizadorArraste = window.setTimeout(() => {
             cartao.classList.remove("arrastando");
