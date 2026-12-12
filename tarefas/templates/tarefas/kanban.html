@@ -40,7 +40,12 @@
     <aside id="painel-notificacoes" class="painel-notificacoes" hidden aria-live="polite">
         <h2>Notificações</h2>
         <ul id="lista-notificacoes"></ul>
-        <button type="button" id="fechar-notificacoes">Fechar</button>
+        <div class="acoes-notificacoes">
+            <button type="button" id="marcar-notificacoes-lidas" disabled>
+                Marcar todas como lidas
+            </button>
+            <button type="button" id="fechar-notificacoes">Fechar</button>
+        </div>
     </aside>
 
     <section class="formulario" id="area-nova-tarefa" style="display: none;">
@@ -62,9 +67,14 @@
             ></textarea>
 
             <label for="quadro">Quadro:</label>
-            <select id="quadro" required>
-                <option value="">Selecione um quadro</option>
-            </select>
+            <div class="campo-com-botao">
+                <select id="quadro" required>
+                    <option value="">Selecione um quadro</option>
+                </select>
+                <button type="button" id="abrir-novo-quadro" class="botao-compacto">
+                    + Novo Quadro
+                </button>
+            </div>
 
             <label for="responsavel">Responsável:</label>
             <select id="responsavel">
@@ -195,6 +205,19 @@
                 <button type="submit">Adicionar comentário</button>
             </form>
         </section>
+    </dialog>
+
+    <dialog id="modal-novo-quadro" class="modal-detalhes modal-pequeno">
+        <div class="modal-cabecalho">
+            <h2>Novo quadro</h2>
+            <button type="button" id="fechar-novo-quadro" aria-label="Fechar">×</button>
+        </div>
+        <form id="form-novo-quadro">
+            <label for="nome-novo-quadro">Nome do quadro:</label>
+            <input id="nome-novo-quadro" maxlength="100" placeholder="Ex.: Sprint 3" required>
+            <p id="erro-novo-quadro" class="erro-formulario" role="alert" hidden></p>
+            <button type="submit">Criar quadro</button>
+        </form>
     </dialog>
 
     <script src="{% static 'tarefas/kanban.js' %}"></script>
