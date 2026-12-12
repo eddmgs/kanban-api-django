@@ -31,6 +31,9 @@ Desenvolvido com Python, Django e Django REST Framework.
 - Comentários, checklist, notificações e duplicação de tarefas.
 - Painel administrativo (Django Admin) com filtros e busca.
 - Interface web Kanban.
+-  Janela de detalhes da tarefa aberta com duplo clique e opção para duplicá-la.
+- Selos coloridos para indicar prazos atrasados, de hoje ou futuros.
+- Notificações de criação, edição, movimentação e duplicação de tarefas, além de comentários e alterações no checklist.
 
 ## Estrutura do projeto
 
@@ -117,6 +120,7 @@ pip install -r requirements.txt
 ```bash
 python manage.py migrate
 ```
+A migration `0002` preserva os nomes dos responsáveis que estavam salvos como texto nas tarefas antigas, convertendo-os em registros de usuário.
 
 Depois do `migrate`, as tabelas aparecem no DBeaver em `MySQL@localhost > kanban > Tabelas` (as `auth_*` e `django_*` são do Django; as `tarefas_*` são do projeto):
 
