@@ -26,6 +26,10 @@
                 Editar tarefa
             </button>
 
+            <button type="button" id="abrir-notificacoes">
+                Notificações <span id="contador-notificacoes"></span>
+            </button>
+
             <button type="button" id="alternar-tema">
                 Ativar modo escuro
             </button>
@@ -33,10 +37,17 @@
         </div>
     </header>
 
+    <aside id="painel-notificacoes" class="painel-notificacoes" hidden aria-live="polite">
+        <h2>Notificações</h2>
+        <ul id="lista-notificacoes"></ul>
+        <button type="button" id="fechar-notificacoes">Fechar</button>
+    </aside>
+
     <section class="formulario" id="area-nova-tarefa" style="display: none;">
         <h2>Nova tarefa</h2>
 
         <form id="form-tarefa">
+            {% csrf_token %}
 
             <input
                 type="text"
@@ -50,11 +61,15 @@
                 placeholder="Descrição da tarefa"
             ></textarea>
 
-            <input
-                type="text"
-                id="responsavel"
-                placeholder="Responsável"
-            >
+            <label for="quadro">Quadro:</label>
+            <select id="quadro" required>
+                <option value="">Selecione um quadro</option>
+            </select>
+
+            <label for="responsavel">Responsável:</label>
+            <select id="responsavel">
+                <option value="">Sem responsável</option>
+            </select>
 
             <label for="prioridade">Prioridade:</label>
             <select id="prioridade">
@@ -71,7 +86,7 @@
             </select>
 
             <label for="prazo">Prazo:</label>
-            <input type="date" id="prazo">
+            <input type="date" id="prazo" required>
 
             <button type="submit">Cadastrar tarefa</button>
 
@@ -97,11 +112,13 @@
                 placeholder="Descrição da tarefa"
             ></textarea>
 
-            <input
-                type="text"
-                id="editar-responsavel"
-                placeholder="Responsável"
-            >
+            <label for="editar-quadro">Quadro:</label>
+            <select id="editar-quadro" required></select>
+
+            <label for="editar-responsavel">Responsável:</label>
+            <select id="editar-responsavel">
+                <option value="">Sem responsável</option>
+            </select>
 
             <label for="editar-prioridade">Prioridade:</label>
             <select id="editar-prioridade">
@@ -118,7 +135,7 @@
             </select>
 
             <label for="editar-prazo">Prazo:</label>
-            <input type="date" id="editar-prazo">
+            <input type="date" id="editar-prazo" required>
 
             <button type="submit">Salvar alterações</button>
 
@@ -147,6 +164,38 @@
         </section>
 
     </main>
+
+    <dialog id="modal-detalhes" class="modal-detalhes">
+        <div class="modal-cabecalho">
+            <h2 id="detalhe-titulo">Detalhes da tarefa</h2>
+            <button type="button" id="fechar-detalhes" aria-label="Fechar">×</button>
+        </div>
+        <p id="detalhe-descricao"></p>
+        <p id="detalhe-responsavel"></p>
+        <p id="detalhe-prazo"></p>
+        <p id="detalhe-prioridade"></p>
+
+        <section>
+            <h3>Checklist</h3>
+            <ul id="lista-checklist"></ul>
+            <form id="form-checklist">
+                <input id="novo-item-checklist" maxlength="200" placeholder="Novo item" required>
+                <button type="submit">Adicionar item</button>
+            </form>
+        </section>
+
+        <section>
+            <h3>Comentários</h3>
+            <ul id="lista-comentarios"></ul>
+            <form id="form-comentario">
+                <select id="autor-comentario" required>
+                    <option value="">Selecione seu usuário</option>
+                </select>
+                <textarea id="texto-comentario" placeholder="Escreva um comentário" required></textarea>
+                <button type="submit">Adicionar comentário</button>
+            </form>
+        </section>
+    </dialog>
 
     <script src="{% static 'tarefas/kanban.js' %}"></script>
 
