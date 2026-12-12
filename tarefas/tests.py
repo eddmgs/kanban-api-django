@@ -246,3 +246,23 @@ class TarefaAPITests(APITestCase):
         response = self.client.get(f"/api/tarefas/{tarefa.pk}/comentarios/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data[0]["texto"], "Olá")
+
+
+class QuadroNomeUnicoTests(APITestCase):
+    def setUp(self):
+        self.quadro = Quadro.objects.create(nome="Projeto")
+
+    def test_nome_repetido_retorna_400(self):
+        response = self.client.post("/api/quadros/", {"nome": "Projeto"}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("nome", response.data)
+
+    def test_nome_repetido_ignora_maiusculas_e_espacos(self):
+        response = self.client.post("/api/quadros/", {"nome": "  PROJETO "}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_banco_recusa_nome_duplicado(self):
+        from django.db import IntegrityError, transaction
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Quadro.objects.create(nome="Projeto")

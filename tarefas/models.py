@@ -2,7 +2,10 @@ from django.db import models
 
 
 class Quadro(models.Model):
-    nome = models.CharField("Nome", max_length=100)
+    nome = models.CharField(
+        "Nome", max_length=100, unique=True,
+        error_messages={"unique": "Já existe um quadro com este nome."},
+    )
     descricao = models.TextField("Descrição", blank=True)
     arquivado = models.BooleanField("Arquivado", default=False)
     criado_em = models.DateTimeField("Criado em", auto_now_add=True)

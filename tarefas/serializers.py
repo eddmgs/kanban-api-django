@@ -10,6 +10,16 @@ class QuadroSerializer(serializers.ModelSerializer):
         fields = ["id", "nome", "descricao", "arquivado", "criado_em"]
         read_only_fields = ["id", "criado_em"]
 
+    def validate_nome(self, value):
+        # Compara sem diferenciar maiúsculas/minúsculas, igual ao MySQL
+        # (collation utf8mb4_unicode_ci), para nunca chegar ao banco e virar 500.
+        repetidos = Quadro.objects.filter(nome__iexact=value.strip())
+        if self.instance is not None:
+            repetidos = repetidos.exclude(pk=self.instance.pk)
+        if repetidos.exists():
+            raise serializers.ValidationError("Já existe um quadro com este nome.")
+        return value.strip()
+
 
 class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
