@@ -266,3 +266,104 @@ class QuadroNomeUnicoTests(APITestCase):
 
         with self.assertRaises(IntegrityError), transaction.atomic():
             Quadro.objects.create(nome="Projeto")
+
+
+class QuadroEUsuarioCRUDTests(APITestCase):
+    def test_crud_quadro(self):
+        criado = self.client.post("/api/quadros/", {"nome": "Novo"}, format="json")
+        self.assertEqual(criado.status_code, status.HTTP_201_CREATED)
+        url = f"/api/quadros/{criado.data['id']}/"
+        self.assertEqual(
+            self.client.put(url, {"nome": "Trocado"}, format="json").status_code,
+            status.HTTP_200_OK,
+        )
+        editado = self.client.patch(url, {"descricao": "d"}, format="json")
+        self.assertEqual(editado.data["descricao"], "d")
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_listagem_de_quadros_esconde_arquivados_mas_detalhe_enxerga(self):
+        ativo = Quadro.objects.create(nome="Ativo")
+        arquivado = Quadro.objects.create(nome="Velho", arquivado=True)
+        lista = self.client.get("/api/quadros/")
+        self.assertEqual([q["id"] for q in lista.data], [ativo.pk])
+        self.assertEqual(len(self.client.get("/api/quadros/?arquivado=todos").data), 2)
+        self.assertEqual(self.client.get(f"/api/quadros/{arquivado.pk}/").status_code, 200)
+        self.assertEqual(
+            self.client.get("/api/quadros/?arquivado=talvez").status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
+
+    def test_crud_usuario_e_email_unico(self):
+        dados = {"nome": "Ana", "email": "ana@x.com", "cargo": "Dev"}
+        criado = self.client.post("/api/usuarios/", dados, format="json")
+        self.assertEqual(criado.status_code, status.HTTP_201_CREATED)
+        repetido = self.client.post("/api/usuarios/", dados, format="json")
+        self.assertEqual(repetido.status_code, status.HTTP_400_BAD_REQUEST)
+        url = f"/api/usuarios/{criado.data['id']}/"
+        self.assertEqual(
+            self.client.patch(url, {"cargo": "Líder"}, format="json").data["cargo"], "Líder"
+        )
+        self.assertEqual(self.client.delete(url).status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_listagem_de_usuarios_so_ativos_por_padrao(self):
+        Usuario.objects.create(nome="On", email="on@x.com", cargo="Dev")
+        off = Usuario.objects.create(nome="Off", email="off@x.com", cargo="Dev", ativo=False)
+        self.assertEqual(len(self.client.get("/api/usuarios/").data), 1)
+        self.assertEqual(len(self.client.get("/api/usuarios/?ativo=todos").data), 2)
+        self.assertEqual(self.client.get(f"/api/usuarios/{off.pk}/").status_code, 200)
+
+
+class QuadroNomeUnicoEdicaoTests(APITestCase):
+    def setUp(self):
+        self.quadro = Quadro.objects.create(nome="Projeto")
+
+    def test_editar_mantendo_o_proprio_nome_e_permitido(self):
+        response = self.client.patch(
+            f"/api/quadros/{self.quadro.pk}/",
+            {"nome": "Projeto", "descricao": "novo"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_renomear_para_nome_de_outro_quadro_retorna_400(self):
+        outro = Quadro.objects.create(nome="Outro")
+        response = self.client.patch(
+            f"/api/quadros/{outro.pk}/", {"nome": "projeto"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class ExclusaoProtegidaTests(APITestCase):
+    def setUp(self):
+        self.quadro = Quadro.objects.create(nome="Com tarefa")
+        self.autor = Usuario.objects.create(nome="Autor", email="a@x.com", cargo="Dev")
+        self.tarefa = Tarefa.objects.create(
+            titulo="Tarefa", quadro=self.quadro, prazo=timezone.localdate()
+        )
+
+    def test_excluir_quadro_com_tarefas_retorna_409(self):
+        response = self.client.delete(f"/api/quadros/{self.quadro.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertEqual(response.data["registros_vinculados"], 1)
+        self.assertTrue(Quadro.objects.filter(pk=self.quadro.pk).exists())
+
+    def test_excluir_quadro_vazio_funciona(self):
+        vazio = Quadro.objects.create(nome="Vazio")
+        response = self.client.delete(f"/api/quadros/{vazio.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    def test_excluir_usuario_autor_de_comentario_retorna_409(self):
+        Comentario.objects.create(tarefa=self.tarefa, autor=self.autor, texto="Oi")
+        response = self.client.delete(f"/api/usuarios/{self.autor.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_409_CONFLICT)
+        self.assertTrue(Usuario.objects.filter(pk=self.autor.pk).exists())
+
+    def test_excluir_usuario_responsavel_vira_set_null(self):
+        responsavel = Usuario.objects.create(nome="Resp", email="r@x.com", cargo="Dev")
+        self.tarefa.responsavel = responsavel
+        self.tarefa.save()
+        response = self.client.delete(f"/api/usuarios/{responsavel.pk}/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.tarefa.refresh_from_db()
+        self.assertIsNone(self.tarefa.responsavel)

@@ -1,6 +1,8 @@
+from django.db.models import ProtectedError
 from django.shortcuts import render
-from rest_framework import mixins, status, viewsets
+from rest_framework import status, viewsets
 from rest_framework.decorators import action, api_view
+from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
 from rest_framework.response import Response
 
@@ -15,7 +17,46 @@ from .serializers import (
 )
 
 
-class TarefaViewSet(viewsets.ModelViewSet):
+def parametro_booleano(request, nome, padrao):
+    """Lê true/false/todos. 'todos' significa sem filtro (None)."""
+    valor = request.query_params.get(nome)
+    if valor is None or valor.strip() == "":
+        return padrao
+    valor = valor.strip().lower()
+    if valor in ("true", "1", "sim"):
+        return True
+    if valor in ("false", "0", "nao", "não"):
+        return False
+    if valor == "todos":
+        return None
+    raise ValidationError({nome: "Use true, false ou todos."})
+
+
+class ExclusaoProtegidaMixin:
+    """Converte ProtectedError (on_delete=PROTECT) em HTTP 409 Conflict.
+
+    Sem isso, excluir um registro ainda referenciado (quadro com tarefas,
+    usuário autor de comentários) estoura como erro 500.
+    """
+
+    mensagem_protegido = "Não é possível excluir: existem registros vinculados."
+
+    def destroy(self, request, *args, **kwargs):
+        instancia = self.get_object()
+        try:
+            self.perform_destroy(instancia)
+        except ProtectedError as erro:
+            return Response(
+                {
+                    "detail": self.mensagem_protegido,
+                    "registros_vinculados": len(erro.protected_objects),
+                },
+                status=status.HTTP_409_CONFLICT,
+            )
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class TarefaViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
     queryset = Tarefa.objects.select_related("quadro", "responsavel").all()
     serializer_class = TarefaSerializer
     filter_backends = [OrderingFilter]
@@ -213,11 +254,44 @@ def notificacoes(request):
     return Response({"atualizadas": atualizadas})
 
 
-class QuadroViewSet(mixins.CreateModelMixin, viewsets.ReadOnlyModelViewSet):
-    queryset = Quadro.objects.filter(arquivado=False)
+class QuadroViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
+    """CRUD de quadros.
+
+    A listagem esconde quadros arquivados por padrão (o front usa isso nos
+    selects); use ?arquivado=true|false|todos. As rotas de detalhe enxergam
+    todos, para ser possível desarquivar.
+    """
+
+    queryset = Quadro.objects.all()
     serializer_class = QuadroSerializer
+    mensagem_protegido = (
+        "Não é possível excluir o quadro: existem tarefas vinculadas a ele. "
+        "Mova ou exclua as tarefas antes, ou arquive o quadro."
+    )
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == "list":
+            arquivado = parametro_booleano(self.request, "arquivado", padrao=False)
+            if arquivado is not None:
+                queryset = queryset.filter(arquivado=arquivado)
+        return queryset
 
 
-class UsuarioViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = Usuario.objects.filter(ativo=True)
+class UsuarioViewSet(ExclusaoProtegidaMixin, viewsets.ModelViewSet):
+    """CRUD de usuários. A listagem traz só ativos; use ?ativo=true|false|todos."""
+
+    queryset = Usuario.objects.all()
     serializer_class = UsuarioSerializer
+    mensagem_protegido = (
+        "Não é possível excluir o usuário: ele é autor de comentários. "
+        "Desative o usuário em vez de excluí-lo."
+    )
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if self.action == "list":
+            ativo = parametro_booleano(self.request, "ativo", padrao=True)
+            if ativo is not None:
+                queryset = queryset.filter(ativo=ativo)
+        return queryset
