@@ -49,6 +49,9 @@ class NotificacaoSerializer(serializers.ModelSerializer):
 class TarefaSerializer(serializers.ModelSerializer):
     # Campos só de leitura: mostram o nome em vez de apenas o id da relação.
     quadro_nome = serializers.CharField(source="quadro.nome", read_only=True)
+    quadro_arquivado = serializers.BooleanField(
+        source="quadro.arquivado", read_only=True
+    )
     responsavel_nome = serializers.CharField(
         source="responsavel.nome", read_only=True, default=None
     )
@@ -61,6 +64,7 @@ class TarefaSerializer(serializers.ModelSerializer):
             "descricao",
             "quadro",
             "quadro_nome",
+            "quadro_arquivado",
             "responsavel",
             "responsavel_nome",
             "prioridade",
