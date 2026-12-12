@@ -30,3 +30,8 @@ htmlcov/
 # Sistema operacional
 .DS_Store
 Thumbs.db
+
+# Backups de banco de dados e logs
+*.sql
+*.dump
+*.log
