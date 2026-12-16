@@ -126,6 +126,11 @@ Depois do `migrate`, as tabelas aparecem no DBeaver em `MySQL@localhost > kanban
 
 ![Tabelas criadas no MySQL, vistas no DBeaver](imagens/tab.png)
 
+### 6.1. Carregar dados iniciais (opcional)
+
+```bash
+python manage.py loaddata tarefas/dados_iniciais.json
+```
 
 ### 7. Criar o superusuário (acesso ao `/admin/`)
 
@@ -288,7 +293,7 @@ Entidades novas da Entrega 2: **Quadro**, **Usuário** e **Comentário**. A **Ta
 | PATCH | `/api/tarefas/{id}/comentarios/{comentario_id}/` | Editar comentário | 200 |
 | GET | `/api/tarefas/resumo/` | Resumo por status | 200 |
 | GET, PATCH | `/api/notificacoes/` | Listar notificações ou marcá-las como lidas | 200 |
-| GET | `/api/quadros/` | Listar quadros (não arquivados) | 200 |
+| GET, POST | `/api/quadros/` | Listar quadros (não arquivados) ou criar novo quadro | 200 / 201 |
 | GET | `/api/quadros/{id}/` | Detalhar quadro | 200 |
 | GET | `/api/usuarios/` | Listar usuários (ativos) | 200 |
 | GET | `/api/usuarios/{id}/` | Detalhar usuário | 200 |
@@ -310,7 +315,7 @@ Os filtros podem ser combinados, por exemplo `/api/tarefas/?quadro=1&status=faze
 |---|---|
 | 400 | Dados inválidos, id de chave estrangeira inexistente ou mover tarefa que já está em `feito` |
 | 404 | Id inexistente na URL |
-| 405 | Verbo não permitido na rota (ex.: `PUT /api/tarefas/`, `POST /api/quadros/`) |
+| 405 | Verbo não permitido na rota (ex.: `PUT /api/tarefas/`, `DELETE /api/quadros/1/`) |
 
 ### Exemplos de JSON
 
@@ -415,7 +420,7 @@ Para utilizar:
 
 ## Testes automatizados
 
-O projeto conta com uma suíte de **18 testes** em `tarefas/tests.py` que validam o ciclo completo do CRUD (`GET`, `POST`, `PUT`, `PATCH` e `DELETE`), regras de negócio (tamanho mínimo de título, validação de prazo apenas na criação e avanço de status), filtros, resumo e respostas de erro (`400`, `404` e `405`).
+O projeto conta com uma suíte de **21 testes** em `tarefas/tests.py` que validam o ciclo completo do CRUD (`GET`, `POST`, `PUT`, `PATCH` e `DELETE`), regras de negócio (tamanho mínimo de título, validação de prazo apenas na criação e avanço de status), filtros, resumo e respostas de erro (`400`, `404` e `405`).
 
 Execute:
 
@@ -434,33 +439,14 @@ python manage.py test
 
 ## Equipe — Grupo 19
 
-## Redes sociais e equipe:
+| Integrante | Papel no Projeto | GitHub | Redes |
+| :--- | :--- | :--- | :--- |
+| **Douglas dos Santos Silva** | **Líder / Modelagem, Testes e Integração:** Criação das entidades `Quadro`, `Usuario` e `Comentario`, registro no `admin.py`, regra de bloqueio de status concluído, testes de `PUT`, `PATCH`, `DELETE` e `405`, e melhorias de UI (`+ Novo Quadro` e notificações). | [DouglasS-Silva](https://github.com/DouglasS-Silva) | [LinkedIn](https://www.linkedin.com/in/douglas-silva-dss/) · [@douglas_stsv](https://www.instagram.com/douglas_stsv/) |
+| **Edson Domingos Nascimento Filho** | **Infraestrutura, Banco de Dados e Arquitetura Base:** Estrutura inicial do projeto Django/DRF, configuração do MySQL 8.0 no Docker (`docker-compose`), diagrama ER, interface base e modo escuro. | — | [LinkedIn](www.linkedin.com/in/edson-dn-filho) · [@eddmgs](https://www.instagram.com/eddmgs/) |
+| **Miguel Artur da Conceição dos Santos** | **Endpoints da Entrega 2 e Cobertura de Testes:** Views, serializers e rotas de `Comentario`, `ItemChecklist`, `Notificacao`, duplicação de tarefas, coleção Postman e expansão dos testes automatizados. | [zMandias](https://github.com) | [@m_arturr](https://instagram.com) |
+| **Caio Breno dos Santos Silva** | **Interface Kanban e Interatividade Front-end:** Implementação do arrastar e soltar (*drag-and-drop*), estilização dos cards, destaques visuais e integração com a API. | [Miaguinha](https://github.com/Miaguinha) | — |
+| **Andrew Gabriel Bastos Costa Vieira** | **Ordenação, Dados Iniciais e Ambiente:** Implementação do filtro de ordenação (`OrderingFilter`), carga de dados iniciais (`loaddata`), `.env.example` e `.gitignore`. | [andrewgaabriel1](https://github.com/andrewgaabriel1) | [@and.afteryz](https://www.instagram.com/and.afteryz) |
 
-### Edson Domingos Nascimento Filho
-
-- **Instagram:** [@eddmgs](https://www.instagram.com/eddmgs/)
-- **LinkedIn:** [www.linkedin.com/in/edson-dn-filho]
-
-
-**Caio Breno dos Santos Silva**
-- Instagram: [Adicionar perfil]
-- GitHub: https://github.com/Miaguinha
-- LinkedIn: [Adicionar perfil]
-
-**Douglas dos Santos Silva**
-- Instagram: [@douglas_stsv](https://www.instagram.com/douglas_stsv/)
-- GitHub: [DouglasS-Silva](https://github.com/DouglasS-Silva)
-- LinkedIn: [Douglas dos Santos Silva](https://www.linkedin.com/in/douglas-silva-dss/)
-
-**Miguel Artur da Conceição dos Santos**
-- Instagram: [@m_arturr](https://www.instagram.com/m_arturr/)
-- GitHub: [zMandias](https://github.com/zMandias)
-- LinkedIn: [Adicionar perfil]
-
-**Andrew Gabriel Bastos Costa Vieira**
-- Instagram: [@and.afteryz](https://www.instagram.com/and.afteryz)
-- GitHub: [andrewgabriel1](https://github.com/andrewgaabriel1)
-- LinkedIn: [Adicionar perfil]
 
 ---
 
