@@ -1,7 +1,7 @@
-
 {% load static %}
 <!DOCTYPE html>
 <html lang="pt-br">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -17,6 +17,10 @@
         <h1>Quadro de tarefas</h1>
 
         <div class="botoes-cabecalho">
+
+            <select id="filtro-quadro" aria-label="Filtrar por quadro">
+                <option value="">Todos os quadros</option>
+            </select>
 
             <button type="button" id="abrir-nova-tarefa">
                 Nova tarefa
@@ -54,17 +58,9 @@
         <form id="form-tarefa">
             {% csrf_token %}
 
-            <input
-                type="text"
-                id="titulo"
-                placeholder="Título da tarefa"
-                required
-            >
+            <input type="text" id="titulo" placeholder="Título da tarefa" required>
 
-            <textarea
-                id="descricao"
-                placeholder="Descrição da tarefa"
-            ></textarea>
+            <textarea id="descricao" placeholder="Descrição da tarefa"></textarea>
 
             <label for="quadro">Quadro:</label>
             <div class="campo-com-botao">
@@ -110,17 +106,9 @@
 
             <input type="hidden" id="editar-id">
 
-            <input
-                type="text"
-                id="editar-titulo"
-                placeholder="Título da tarefa"
-                required
-            >
+            <input type="text" id="editar-titulo" placeholder="Título da tarefa" required>
 
-            <textarea
-                id="editar-descricao"
-                placeholder="Descrição da tarefa"
-            ></textarea>
+            <textarea id="editar-descricao" placeholder="Descrição da tarefa"></textarea>
 
             <label for="editar-quadro">Quadro:</label>
             <select id="editar-quadro" required></select>
@@ -223,4 +211,5 @@
     <script src="{% static 'tarefas/kanban.js' %}"></script>
 
 </body>
+
 </html>

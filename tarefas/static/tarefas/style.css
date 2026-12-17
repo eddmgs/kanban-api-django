@@ -109,6 +109,17 @@ header {
     cursor: not-allowed;
 }
 
+.botoes-cabecalho select {
+    padding: 11px 16px;
+    background-color: var(--cor-superficie);
+    color: var(--cor-texto);
+    border: 1px solid var(--cor-borda);
+    border-radius: 7px;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
 /* ========================================
    7. FORMULÁRIOS
 ======================================== */
@@ -381,6 +392,9 @@ main {
 .modal-detalhes form { display: grid; gap: 9px; margin-top: 10px; }
 .modal-detalhes input, .modal-detalhes textarea, .modal-detalhes select { padding: 10px; border: 1px solid var(--cor-borda); border-radius: 6px; color: var(--cor-texto); background: var(--cor-fundo); }
 .modal-detalhes form button, #fechar-notificacoes, #marcar-notificacoes-lidas { width: fit-content; padding: 9px 13px; border: 0; border-radius: 6px; color: #fff; background: var(--cor-principal); cursor: pointer; }
+.modal-detalhes li button { padding: 5px 10px; border: 1px solid var(--cor-borda); border-radius: 6px; color: var(--cor-texto); background: var(--cor-coluna); cursor: pointer; font-size: 12px; transition: background-color 0.2s ease, color 0.2s ease; }
+.modal-detalhes li button:hover { color: #ffffff; background: #dc2626; border-color: #dc2626; }
+#lista-comentarios li button:hover { background: var(--cor-principal); border-color: var(--cor-principal); }
 
 /* ========================================
    15. SELOS DE PRAZO E PRIORIDADE

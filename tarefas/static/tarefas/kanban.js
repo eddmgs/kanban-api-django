@@ -516,9 +516,14 @@ function adicionarTarefaNaColuna(tarefa) {
 // 9. CARREGAR TAREFAS DA API
 // ========================================
 
+const filtroQuadro = document.getElementById("filtro-quadro");
+
 async function carregarTarefas() {
     try {
-        const tarefas = await requisicaoAPI(API_URL);
+        const url = filtroQuadro && filtroQuadro.value
+            ? `${API_URL}?quadro=${filtroQuadro.value}`
+            : API_URL;
+        const tarefas = await requisicaoAPI(url);
 
         // Limpa as colunas
         colunaAFazer.innerHTML = "";
@@ -537,6 +542,11 @@ async function carregarTarefas() {
         notificar(erro.message);
     }
 }
+
+if (filtroQuadro) {
+    filtroQuadro.addEventListener("change", carregarTarefas);
+}
+
 
 // ========================================
 // 10. CADASTRAR NOVA TAREFA (POST)
@@ -784,6 +794,17 @@ async function carregarOpcoes() {
             if (valorAtual) select.value = valorAtual;
         });
 
+        const selectFiltroQuadro = document.getElementById("filtro-quadro");
+        if (selectFiltroQuadro) {
+            const quadroAtual = selectFiltroQuadro.value;
+            selectFiltroQuadro.replaceChildren(new Option("Todos os quadros", ""));
+            quadros.forEach((quadro) => {
+                selectFiltroQuadro.add(new Option(quadro.nome, quadro.id));
+            });
+            if (quadroAtual) selectFiltroQuadro.value = quadroAtual;
+        }
+
+
         [
             document.getElementById("responsavel"),
             document.getElementById("editar-responsavel")
@@ -849,6 +870,9 @@ formNovoQuadro.addEventListener("submit", async (evento) => {
             document.getElementById(id).add(new Option(quadro.nome, quadro.id));
         });
         document.getElementById("quadro").value = String(quadro.id);
+        if (filtroQuadro) {
+            filtroQuadro.add(new Option(quadro.nome, quadro.id));
+        }
 
         modalNovoQuadro.close();
         notificar(`Quadro "${quadro.nome}" criado.`);
