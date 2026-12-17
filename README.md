@@ -124,7 +124,7 @@ A migration `0002` preserva os nomes dos responsáveis que estavam salvos como t
 
 Depois do `migrate`, as tabelas aparecem no DBeaver em `MySQL@localhost > kanban > Tabelas` (as `auth_*` e `django_*` são do Django; as `tarefas_*` são do projeto):
 
-![Tabelas criadas no MySQL, vistas no DBeaver](imagens/tab.png)
+![Tabelas criadas no MySQL, vistas no DBeaver](imagens/dbeaver-tabelas.png)
 
 ### 6.1. Carregar dados iniciais (opcional)
 
@@ -187,14 +187,14 @@ O banco roda no container `kanban_mysql` (imagem `mysql:8.0`, charset `utf8mb4`,
 
 **Teste de conexão no DBeaver:**
 
-![Conexão no DBeaver](imagens/print1testedeconexao.png)
+![Conexão no DBeaver](imagens/dbeaver-conexao.png)
 
 
 ## Diagrama ER
 
 Diagrama gerado pelo DBeaver a partir do banco real (`Tabelas > Ver diagrama`):
 
-![Diagrama das tabelas no DBeaver](imagens/diagramarefeito.png)
+![Diagrama das tabelas no DBeaver](imagens/dbeaver-diagrama.png)
 
 Versão em Mermaid, com os tipos dos campos e o `on_delete` de cada relação:
 
