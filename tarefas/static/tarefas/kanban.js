@@ -90,6 +90,7 @@ botaoAbrirNovaTarefa.addEventListener("click", () => {
     } else {
         areaNovaTarefa.style.display = "block";
         areaEdicao.style.display = "none";
+        selecionarQuadroDoFiltro();
 
         areaNovaTarefa.scrollIntoView({
             behavior: "smooth"
@@ -167,8 +168,10 @@ async function abrirFormularioEdicao(tarefa) {
     document.getElementById("editar-prioridade").value =
         tarefa.prioridade;
 
-    document.getElementById("editar-status").value =
-        tarefa.status;
+    const campoStatus = document.getElementById("editar-status");
+    campoStatus.value = tarefa.status;
+    // Mantém o mesmo comportamento de bloqueio da API
+    campoStatus.disabled = tarefa.status === "feito";
 
     document.getElementById("editar-prazo").value =
         tarefa.prazo || "";
@@ -261,7 +264,7 @@ function criarCartao(tarefa) {
     cartao.appendChild(seloPrazo);
     cartao.appendChild(seloPrioridade);
 
-    // Configura o cartão para arrastar
+    // Configura o cartão para arrastar (a API bloqueia e notifica se já estiver concluída)
     cartao.draggable = true;
 
     let temporizadorArraste = null;
@@ -517,6 +520,13 @@ function adicionarTarefaNaColuna(tarefa) {
 // ========================================
 
 const filtroQuadro = document.getElementById("filtro-quadro");
+const CHAVE_QUADRO_ATIVO = "quadro-ativo-kanban";
+
+function selecionarQuadroDoFiltro() {
+    if (filtroQuadro && filtroQuadro.value) {
+        document.getElementById("quadro").value = filtroQuadro.value;
+    }
+}
 
 async function carregarTarefas() {
     try {
@@ -544,7 +554,14 @@ async function carregarTarefas() {
 }
 
 if (filtroQuadro) {
-    filtroQuadro.addEventListener("change", carregarTarefas);
+    filtroQuadro.addEventListener("change", () => {
+        if (filtroQuadro.value) {
+            localStorage.setItem(CHAVE_QUADRO_ATIVO, filtroQuadro.value);
+        } else {
+            localStorage.removeItem(CHAVE_QUADRO_ATIVO);
+        }
+        carregarTarefas();
+    });
 }
 
 
@@ -572,6 +589,7 @@ formulario.addEventListener("submit", async (evento) => {
         });
 
         formulario.reset();
+        selecionarQuadroDoFiltro();
 
         areaNovaTarefa.style.display = "none";
 
@@ -796,12 +814,21 @@ async function carregarOpcoes() {
 
         const selectFiltroQuadro = document.getElementById("filtro-quadro");
         if (selectFiltroQuadro) {
-            const quadroAtual = selectFiltroQuadro.value;
+            const quadroSalvo = localStorage.getItem(CHAVE_QUADRO_ATIVO) || "";
+            const quadroAtual = selectFiltroQuadro.value || quadroSalvo;
             selectFiltroQuadro.replaceChildren(new Option("Todos os quadros", ""));
             quadros.forEach((quadro) => {
                 selectFiltroQuadro.add(new Option(quadro.nome, quadro.id));
             });
-            if (quadroAtual) selectFiltroQuadro.value = quadroAtual;
+
+            // Só restaura se o quadro ainda existir (pode ter sido arquivado)
+            const quadroExiste = quadros.some(
+                (quadro) => String(quadro.id) === quadroAtual
+            );
+            selectFiltroQuadro.value = quadroExiste ? quadroAtual : "";
+            if (!quadroExiste && quadroSalvo) {
+                localStorage.removeItem(CHAVE_QUADRO_ATIVO);
+            }
         }
 
 
@@ -817,10 +844,14 @@ async function carregarOpcoes() {
             if (valorAtual) select.value = valorAtual;
         });
 
+        // Evita duplicar autores ao reabrir edição
         const autor = document.getElementById("autor-comentario");
+        const autorAtual = autor.value;
+        autor.replaceChildren(new Option("Selecione seu usuário", ""));
         usuarios.forEach((usuario) => {
             autor.add(new Option(usuario.nome, usuario.id));
         });
+        if (autorAtual) autor.value = autorAtual;
     } catch (erro) {
         console.error("Erro ao carregar quadros e usuários:", erro);
         notificar("Cadastre um quadro e usuários ativos pelo admin.");
@@ -957,6 +988,11 @@ document.getElementById("fechar-notificacoes").addEventListener("click", () => {
 // 20. CARREGAR TAREFAS AO ABRIR A PÁGINA
 // ========================================
 
-carregarOpcoes();
-carregarTarefas();
-carregarNotificacoes();
+// Os quadros chegam primeiro para o filtro salvo valer ao buscar os cards
+async function iniciarPagina() {
+    await carregarOpcoes();
+    carregarTarefas();
+    carregarNotificacoes();
+}
+
+iniciarPagina();

@@ -196,6 +196,11 @@ header {
     background-color: var(--cor-principal-hover);
 }
 
+#form-edicao select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 #form-edicao #cancelar-edicao {
     background-color: #64748b;
 }
@@ -301,6 +306,10 @@ main {
 
 .tarefa[draggable="true"]:active {
     cursor: grabbing;
+}
+
+.tarefa[draggable="false"] {
+    cursor: default;
 }
 
 
